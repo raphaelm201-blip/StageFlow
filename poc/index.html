@@ -1,0 +1,1857 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>StageFlow — Sistema de Locação de Equipamentos</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,700;12..96,800&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+:root{
+  --bg-deep:#f1e9d6;
+  --bg-panel:#fffdf7;
+  --bg-panel-2:#efe6cf;
+  --bg-card:#fffdf8;
+  --line:#e2d3ac;
+  --line-soft:#ece1c2;
+  --amber:#d9820f;
+  --amber-bright:#b25e08;
+  --amber-dim:#eec988;
+  --paper:#2b2413;
+  --paper-dim:#6b5e42;
+  --paper-faint:#8a7c5c;
+  --ok:#2f7a4d;
+  --warn:#a9670a;
+  --danger:#a83c22;
+  --info:#2f6486;
+  --radius:10px;
+  --shadow-lift: 0 24px 46px -24px rgba(88,64,24,0.35);
+  --shadow-card: 0 1px 2px rgba(88,64,24,0.05), 0 10px 24px -18px rgba(88,64,24,0.22);
+}
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;}
+body{
+  background:
+    radial-gradient(1200px 600px at 92% -10%, rgba(217,130,15,0.09), transparent 60%),
+    radial-gradient(900px 550px at -10% 105%, rgba(47,100,134,0.06), transparent 60%),
+    var(--bg-deep);
+  background-attachment:fixed;
+  color:var(--paper);
+  font-family:'IBM Plex Sans', sans-serif;
+  min-height:100vh;
+  position:relative;
+}
+body::before{
+  content:'';position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.5;mix-blend-mode:multiply;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.05'/%3E%3C/svg%3E");
+}
+.app{display:grid;grid-template-columns:248px 1fr;min-height:100vh;position:relative;z-index:1;}
+
+/* ---------- SIDEBAR ---------- */
+.sidebar{
+  background:linear-gradient(180deg, #fffef9, #f6ecd2);
+  border-right:1px solid var(--line);
+  padding:26px 18px;
+  display:flex;flex-direction:column;
+  position:sticky;top:0;height:100vh;
+}
+.brand{display:flex;align-items:center;gap:10px;margin-bottom:6px;padding:0 6px;}
+.brand-mark{
+  width:34px;height:34px;border-radius:8px;
+  background:linear-gradient(135deg, var(--amber), #a8560a);
+  display:flex;align-items:center;justify-content:center;
+  font-family:'Bricolage Grotesque',sans-serif;font-weight:800;font-size:17px;color:#fffaf0;
+  box-shadow:0 6px 14px -4px rgba(178,94,8,0.45);
+  flex-shrink:0;
+}
+.brand-name{font-family:'Bricolage Grotesque',sans-serif;font-weight:700;font-size:18px;letter-spacing:0.2px;}
+.brand-sub{font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--paper-faint);margin-top:2px;}
+.nav{margin-top:30px;display:flex;flex-direction:column;gap:2px;}
+.nav-label{font-size:10px;text-transform:uppercase;letter-spacing:1.6px;color:var(--paper-faint);margin:16px 10px 8px;}
+.nav-item{
+  display:flex;align-items:center;gap:11px;
+  padding:10px 12px;border-radius:8px;
+  color:var(--paper-dim);text-decoration:none;font-size:13.5px;font-weight:500;
+  cursor:pointer;border:1px solid transparent;
+  transition:all .15s ease;
+}
+.nav-item:hover{background:var(--bg-panel-2);color:var(--paper);}
+.nav-item.active{
+  background:linear-gradient(90deg, rgba(217,130,15,0.16), rgba(217,130,15,0.03));
+  border-color:var(--line-soft);
+  color:var(--amber-bright);
+  box-shadow:0 1px 2px rgba(88,64,24,0.06);
+}
+.nav-icon{width:17px;height:17px;flex-shrink:0;opacity:.9;}
+.nav-badge{
+  margin-left:auto;background:var(--bg-deep);border:1px solid var(--line);
+  font-size:10.5px;padding:1px 7px;border-radius:20px;color:var(--paper-dim);
+  font-family:'IBM Plex Mono',monospace;
+}
+.nav-item.active .nav-badge{border-color:var(--amber-dim);color:var(--amber-bright);}
+.sidebar-foot{margin-top:auto;padding-top:16px;border-top:1px solid var(--line);font-size:11px;color:var(--paper-faint);line-height:1.6;}
+.sidebar-foot b{color:var(--paper-dim);}
+
+/* ---------- MAIN ---------- */
+.main{padding:30px 40px 60px;max-width:1280px;}
+.topbar{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:28px;}
+.page-title{font-family:'Bricolage Grotesque',sans-serif;font-size:28px;font-weight:700;letter-spacing:-0.3px;}
+.page-sub{color:var(--paper-faint);font-size:13px;margin-top:4px;}
+.topbar-right{display:flex;gap:10px;align-items:center;}
+.date-chip{font-family:'IBM Plex Mono',monospace;font-size:11.5px;color:var(--paper-faint);border:1px solid var(--line);padding:7px 12px;border-radius:8px;}
+
+.btn{
+  font-family:'IBM Plex Sans',sans-serif;font-weight:600;font-size:13px;
+  padding:9px 16px;border-radius:8px;border:1px solid var(--line);
+  background:var(--bg-panel-2);color:var(--paper);cursor:pointer;
+  display:inline-flex;align-items:center;gap:7px;transition:all .12s ease;
+  white-space:nowrap;
+}
+.btn:hover{border-color:var(--amber-dim);transform:translateY(-1px);box-shadow:0 4px 10px -6px rgba(88,64,24,0.25);}
+.btn-primary{background:linear-gradient(135deg, #e08f1f, var(--amber));border-color:var(--amber);color:#fffaf0;box-shadow:0 6px 16px -6px rgba(178,94,8,0.45);}
+.btn-primary:hover{filter:brightness(1.05);}
+.btn-ghost{background:transparent;box-shadow:none;}
+.btn-sm{padding:6px 11px;font-size:12px;border-radius:6px;}
+.btn-danger{border-color:#d9a893;color:#8f3a20;}
+.btn:disabled{opacity:.4;cursor:not-allowed;transform:none;box-shadow:none;}
+
+/* KPI cards */
+.kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:30px;}
+.kpi{
+  background:linear-gradient(180deg, #fffefb, var(--bg-card));
+  border:1px solid var(--line);border-radius:var(--radius);
+  padding:18px 18px 16px;position:relative;overflow:hidden;
+  box-shadow:var(--shadow-card);
+}
+.kpi::after{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg, transparent, var(--amber), transparent);opacity:.6;}
+.kpi-label{font-size:11px;text-transform:uppercase;letter-spacing:1.2px;color:var(--paper-faint);}
+.kpi-value{font-family:'Bricolage Grotesque',sans-serif;font-size:32px;font-weight:700;margin-top:8px;}
+.kpi-value.amber{color:var(--amber-bright);}
+.kpi-value.ok{color:var(--ok);}
+.kpi-value.warn{color:var(--warn);}
+.kpi-foot{font-size:11.5px;color:var(--paper-faint);margin-top:6px;}
+
+.grid-2{display:grid;grid-template-columns:1.4fr 1fr;gap:18px;}
+.panel{
+  background:var(--bg-card);border:1px solid var(--line);border-radius:var(--radius);
+  padding:20px 22px;margin-bottom:18px;
+  box-shadow:var(--shadow-card);
+}
+.panel-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;}
+.panel-title{font-family:'Bricolage Grotesque',sans-serif;font-weight:700;font-size:16px;}
+.panel-title small{display:block;font-family:'IBM Plex Sans';font-weight:400;font-size:11.5px;color:var(--paper-faint);margin-top:2px;}
+
+table{width:100%;border-collapse:collapse;font-size:13px;}
+th{text-align:left;font-size:10.5px;text-transform:uppercase;letter-spacing:0.8px;color:var(--paper-faint);padding:8px 10px;border-bottom:1px solid var(--line);font-weight:600;}
+td{padding:10px 10px;border-bottom:1px solid var(--line-soft);vertical-align:middle;}
+tr:last-child td{border-bottom:none;}
+tr.hoverable:hover{background:var(--bg-panel-2);}
+.mono{font-family:'IBM Plex Mono',monospace;font-size:12px;}
+.muted{color:var(--paper-faint);}
+.right{text-align:right;}
+.center{text-align:center;}
+
+.tag{
+  display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:600;
+  padding:3px 9px;border-radius:20px;border:1px solid transparent;white-space:nowrap;
+}
+.dot{width:6px;height:6px;border-radius:50%;display:inline-block;}
+.tag-ok{background:rgba(47,122,77,0.12);color:#245e3c;} .tag-ok .dot{background:var(--ok);}
+.tag-warn{background:rgba(169,103,10,0.12);color:#8a5608;} .tag-warn .dot{background:var(--warn);}
+.tag-danger{background:rgba(168,60,34,0.12);color:#8a301a;} .tag-danger .dot{background:var(--danger);}
+.tag-info{background:rgba(47,100,134,0.12);color:#255370;} .tag-info .dot{background:var(--info);}
+.tag-amber{background:rgba(217,130,15,0.14);color:var(--amber-bright);} .tag-amber .dot{background:var(--amber);}
+.tag-neutral{background:rgba(107,94,66,0.10);color:var(--paper-dim);} .tag-neutral .dot{background:var(--paper-faint);}
+
+.empty{padding:30px 10px;text-align:center;color:var(--paper-faint);font-size:13px;}
+.section{display:none;animation:fade .25s ease;}
+.section.active{display:block;}
+@keyframes fade{from{opacity:0;transform:translateY(4px);}to{opacity:1;transform:translateY(0);}}
+
+.toolbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;gap:12px;flex-wrap:wrap;}
+.search{
+  background:var(--bg-panel-2);border:1px solid var(--line);border-radius:8px;
+  padding:8px 12px;color:var(--paper);font-size:13px;min-width:220px;
+}
+.search::placeholder{color:var(--paper-faint);}
+.filters{display:flex;gap:8px;}
+.chip{
+  padding:6px 12px;border-radius:20px;border:1px solid var(--line);font-size:12px;
+  cursor:pointer;color:var(--paper-dim);background:var(--bg-panel-2);
+}
+.chip.active{background:rgba(217,130,15,0.14);border-color:var(--amber-dim);color:var(--amber-bright);}
+
+/* Modal */
+.overlay{
+  position:fixed;inset:0;background:rgba(43,36,19,0.45);backdrop-filter:blur(3px);
+  display:none;align-items:flex-start;justify-content:center;z-index:100;padding:40px 20px;overflow:auto;
+}
+.overlay.active{display:flex;}
+.modal{
+  background:var(--bg-panel);border:1px solid var(--line);border-radius:14px;
+  width:100%;max-width:640px;padding:26px 28px;box-shadow:var(--shadow-lift);
+  animation:pop .18s ease;
+}
+@keyframes pop{from{opacity:0;transform:scale(.97) translateY(6px);}to{opacity:1;transform:scale(1) translateY(0);}}
+.modal-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;}
+.modal-title{font-family:'Bricolage Grotesque',sans-serif;font-size:19px;font-weight:700;}
+.close-x{cursor:pointer;color:var(--paper-faint);font-size:20px;background:none;border:none;}
+.field{margin-bottom:14px;}
+.field label{display:block;font-size:11.5px;text-transform:uppercase;letter-spacing:0.6px;color:var(--paper-faint);margin-bottom:6px;}
+.field input, .field select, .field textarea{
+  width:100%;background:var(--bg-panel-2);border:1px solid var(--line);border-radius:8px;
+  padding:9px 12px;color:var(--paper);font-size:13.5px;font-family:inherit;
+}
+.field input:focus, .field select:focus, .field textarea:focus{outline:none;border-color:var(--amber-dim);}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.item-line{display:grid;grid-template-columns:2fr 1fr 1fr 32px;gap:8px;align-items:center;margin-bottom:8px;}
+.add-line-btn{background:none;border:1px dashed var(--line);color:var(--paper-dim);border-radius:8px;padding:8px;width:100%;cursor:pointer;font-size:12.5px;margin-top:4px;}
+.remove-line{background:none;border:none;color:var(--danger);cursor:pointer;font-size:16px;}
+.modal-foot{display:flex;justify-content:flex-end;gap:10px;margin-top:20px;padding-top:16px;border-top:1px solid var(--line);}
+
+.toast-wrap{position:fixed;bottom:24px;right:24px;z-index:200;display:flex;flex-direction:column;gap:8px;}
+.toast{
+  background:var(--bg-panel);border:1px solid var(--amber-dim);border-left:3px solid var(--amber);
+  padding:12px 16px;border-radius:8px;font-size:13px;box-shadow:var(--shadow-lift);
+  animation:slidein .2s ease; max-width:320px;
+}
+@keyframes slidein{from{opacity:0;transform:translateX(30px);}to{opacity:1;transform:translateX(0);}}
+
+.progress-track{background:var(--bg-panel-2);height:6px;border-radius:6px;overflow:hidden;border:1px solid var(--line-soft);}
+.progress-fill{height:100%;background:linear-gradient(90deg,var(--amber),var(--amber-bright));}
+
+.stepper{display:flex;align-items:center;gap:0;margin:4px 0 2px;}
+.step{display:flex;align-items:center;gap:8px;flex:1;}
+.step-dot{width:22px;height:22px;border-radius:50%;border:2px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:var(--paper-faint);flex-shrink:0;}
+.step.done .step-dot{background:var(--ok);border-color:var(--ok);color:#0e1a12;}
+.step.current .step-dot{border-color:var(--amber);color:var(--amber-bright);}
+.step-line{flex:1;height:2px;background:var(--line);}
+.step.done + .step .step-line, .step.done .step-line{background:var(--ok);}
+.step-label{font-size:11px;color:var(--paper-faint);white-space:nowrap;}
+.step.done .step-label, .step.current .step-label{color:var(--paper);}
+
+.banner{
+  border:1px solid var(--line);background:var(--bg-panel-2);border-radius:10px;padding:12px 16px;
+  font-size:12.5px;color:var(--paper-dim);margin-bottom:16px;display:flex;gap:10px;align-items:flex-start;
+}
+.banner b{color:var(--amber-bright);}
+.helptext{font-size:11.5px;color:var(--paper-faint);margin-top:4px;}
+
+/* Sub-tabs (Financeiro) */
+.subtabs{display:flex;gap:6px;margin-bottom:18px;border-bottom:1px solid var(--line);}
+.subtab{
+  padding:10px 16px;font-size:13px;font-weight:600;color:var(--paper-faint);cursor:pointer;
+  border-bottom:2px solid transparent;margin-bottom:-1px;
+}
+.subtab:hover{color:var(--paper);}
+.subtab.active{color:var(--amber-bright);border-bottom-color:var(--amber);}
+.subpanel{display:none;}
+.subpanel.active{display:block;}
+
+/* Catálogo de estoque no orçamento — combobox com seta */
+.combo{position:relative;}
+.combo-control{
+  display:flex;align-items:stretch;border:1px solid var(--line);border-radius:8px;
+  background:var(--bg-panel-2);overflow:hidden;cursor:text;
+}
+.combo-control:focus-within{border-color:var(--amber-dim);}
+.combo-input{
+  flex:1;border:none;background:transparent;padding:9px 12px;
+  font-size:13.5px;color:var(--paper);font-family:inherit;min-width:0;
+}
+.combo-input:focus{outline:none;}
+.combo-input::placeholder{color:var(--paper-faint);}
+.combo-arrow-btn{
+  background:transparent;border:none;border-left:1px solid var(--line);
+  padding:0 12px;cursor:pointer;color:var(--paper-faint);
+  display:flex;align-items:center;justify-content:center;flex-shrink:0;
+}
+.combo-arrow-btn:hover{color:var(--amber-bright);background:rgba(217,130,15,0.08);}
+.combo-arrow-btn svg{width:15px;height:15px;transition:transform .18s ease;}
+.combo.open .combo-arrow-btn svg{transform:rotate(180deg);}
+.combo.open .combo-control{border-color:var(--amber-dim);}
+.combo-dropdown{
+  display:none;position:absolute;top:calc(100% + 6px);left:0;right:0;z-index:30;
+  box-shadow:var(--shadow-card);
+}
+.combo.open .combo-dropdown{display:block;animation:fade .12s ease;}
+
+.catalog-box{
+  border:1px solid var(--line);border-radius:10px;background:var(--bg-panel);
+  max-height:220px;overflow-y:auto;
+}
+.catalog-row{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding:9px 12px;border-bottom:1px solid var(--line-soft);font-size:12.5px;
+}
+.catalog-row:last-child{border-bottom:none;}
+.catalog-row-info{display:flex;flex-direction:column;gap:2px;}
+.catalog-row-info b{font-size:13px;}
+.catalog-row-meta{color:var(--paper-faint);font-size:11px;}
+.catalog-add-btn{
+  background:var(--bg-card);border:1px solid var(--line);color:var(--amber-bright);
+  border-radius:6px;padding:5px 10px;font-size:12px;cursor:pointer;white-space:nowrap;font-weight:600;
+}
+.catalog-add-btn:hover{border-color:var(--amber-dim);}
+.catalog-add-btn:disabled{opacity:.35;cursor:not-allowed;}
+
+/* Scrollbars refinadas */
+.catalog-box::-webkit-scrollbar, .sidebar::-webkit-scrollbar{width:8px;}
+.catalog-box::-webkit-scrollbar-track{background:transparent;}
+.catalog-box::-webkit-scrollbar-thumb{background:var(--amber-dim);border-radius:8px;}
+.catalog-box::-webkit-scrollbar-thumb:hover{background:var(--amber);}
+
+/* Cartão de sessão / papel do usuário */
+.role-box{display:flex;align-items:center;gap:10px;margin-bottom:10px;}
+.role-box-avatar{
+  width:32px;height:32px;border-radius:50%;flex-shrink:0;
+  background:linear-gradient(135deg, var(--amber), #a8560a);color:#fffaf0;
+  display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;
+  font-family:'Bricolage Grotesque',sans-serif;
+}
+.role-box-name{font-size:12.5px;font-weight:600;color:var(--paper);}
+.role-box-sub{font-size:10.5px;color:var(--paper-faint);}
+.nav-group{display:flex;flex-direction:column;gap:2px;}
+
+/* ---------- TELA DE LOGIN / PERMISSÕES ---------- */
+.login-screen{
+  position:fixed;inset:0;z-index:500;display:flex;align-items:center;justify-content:center;
+  background:
+    radial-gradient(1200px 700px at 85% -10%, rgba(217,130,15,0.12), transparent 60%),
+    radial-gradient(900px 600px at 5% 110%, rgba(47,100,134,0.08), transparent 60%),
+    var(--bg-deep);
+  padding:24px;
+}
+.login-screen.hidden{display:none;}
+.login-card{
+  width:100%;max-width:760px;background:var(--bg-panel);border:1px solid var(--line);
+  border-radius:18px;padding:40px 44px 36px;box-shadow:var(--shadow-lift);
+  animation:pop .25s ease;
+}
+.login-brand{display:flex;align-items:center;gap:12px;margin-bottom:6px;}
+.login-brand .brand-mark{width:42px;height:42px;font-size:19px;}
+.login-title{font-family:'Bricolage Grotesque',sans-serif;font-size:24px;font-weight:700;margin-top:22px;}
+.login-sub{color:var(--paper-faint);font-size:13.5px;margin-top:6px;margin-bottom:26px;}
+.role-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+.role-card{
+  border:1.5px solid var(--line);border-radius:14px;padding:22px 20px;cursor:pointer;
+  background:var(--bg-card);transition:all .15s ease;text-align:left;position:relative;overflow:hidden;
+}
+.role-card:hover{border-color:var(--amber);transform:translateY(-2px);box-shadow:var(--shadow-card);}
+.role-card-icon{
+  width:44px;height:44px;border-radius:10px;display:flex;align-items:center;justify-content:center;
+  background:rgba(217,130,15,0.12);color:var(--amber-bright);margin-bottom:14px;
+}
+.role-card-icon svg{width:22px;height:22px;}
+.role-card h3{font-family:'Bricolage Grotesque',sans-serif;font-size:16px;margin:0 0 6px;}
+.role-card p{font-size:12.5px;color:var(--paper-dim);line-height:1.5;margin:0 0 12px;}
+.role-card-scope{display:flex;flex-direction:column;gap:5px;}
+.role-card-scope-item{display:flex;align-items:center;gap:7px;font-size:11.5px;color:var(--paper-faint);}
+.role-card-scope-item svg{width:12px;height:12px;flex-shrink:0;}
+.role-card-scope-item.deny{color:#a83c22;}
+.role-card-enter{
+  margin-top:16px;font-size:12.5px;font-weight:600;color:var(--amber-bright);
+  display:flex;align-items:center;gap:5px;
+}
+</style>
+</head>
+<body>
+
+<!-- TELA DE LOGIN / SELEÇÃO DE PERFIL DE ACESSO -->
+<div class="login-screen" id="login-screen">
+  <div class="login-card">
+    <div class="login-brand">
+      <div class="brand-mark">SF</div>
+      <div>
+        <div class="brand-name">StageFlow</div>
+        <div class="brand-sub">Locação de Equipamentos</div>
+      </div>
+    </div>
+    <div class="login-title">Entrar no sistema</div>
+    <div class="login-sub">Selecione o perfil de acesso para esta sessão de demonstração. Cada perfil enxerga apenas as telas e os dados permitidos.</div>
+
+    <div class="role-grid">
+      <div class="role-card" onclick="loginAs('admin')">
+        <div class="role-card-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2l8 4v6c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V6z"/><path d="M9 12l2 2 4-4"/></svg>
+        </div>
+        <h3>Administrador</h3>
+        <p>Acesso completo: estoque, clientes, fornecedores, orçamentos, pedidos, devoluções, financeiro e compras — com todos os valores visíveis.</p>
+        <div class="role-card-scope">
+          <div class="role-card-scope-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M4 12l5 5L20 6"/></svg> Todas as telas do sistema</div>
+          <div class="role-card-scope-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M4 12l5 5L20 6"/></svg> Valores, financeiro e relatórios</div>
+        </div>
+        <div class="role-card-enter">Entrar como Administrador →</div>
+      </div>
+
+      <div class="role-card" onclick="loginAs('separador')">
+        <div class="role-card-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 10h8M8 14h5"/></svg>
+        </div>
+        <h3>Separador de Materiais</h3>
+        <p>Vê somente os pedidos aprovados que estão aguardando separação de itens no estoque, para montar a retirada de cada evento.</p>
+        <div class="role-card-scope">
+          <div class="role-card-scope-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M4 12l5 5L20 6"/></svg> Lista de separação por pedido</div>
+          <div class="role-card-scope-item deny"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 6l12 12M18 6L6 18"/></svg> Não vê valores nem financeiro</div>
+        </div>
+        <div class="role-card-enter">Entrar como Separador →</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="app">
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-mark">SF</div>
+      <div>
+        <div class="brand-name">StageFlow</div>
+        <div class="brand-sub">Locação de Equipamentos</div>
+      </div>
+    </div>
+
+    <nav class="nav">
+      <div class="nav-group" data-group="operacao">
+        <div class="nav-label">Operação</div>
+        <div class="nav-item active" data-section="dashboard" onclick="goTo('dashboard')">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
+          Painel
+        </div>
+        <div class="nav-item" data-section="orcamentos" onclick="goTo('orcamentos')">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 2h6l3 3v17H6V5z"/><path d="M9 10h6M9 14h6M9 18h3"/></svg>
+          Orçamentos <span class="nav-badge" id="badge-orc">0</span>
+        </div>
+        <div class="nav-item" data-section="pedidos" onclick="goTo('pedidos')">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7l8-4 8 4v10l-8 4-8-4z"/><path d="M4 7l8 4 8-4M12 11v10"/></svg>
+          <span id="nav-pedidos-label">Pedidos</span> <span class="nav-badge" id="badge-ped">0</span>
+        </div>
+        <div class="nav-item" data-section="devolucoes" onclick="goTo('devolucoes')">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>
+          Devoluções <span class="nav-badge" id="badge-dev">0</span>
+        </div>
+      </div>
+
+      <div class="nav-group" data-group="cadastros">
+        <div class="nav-label">Cadastros</div>
+        <div class="nav-item" data-section="estoque" onclick="goTo('estoque')">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8M12 13v8"/></svg>
+          Estoque
+        </div>
+        <div class="nav-item" data-section="clientes" onclick="goTo('clientes')">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 20c1.5-4 4-6 7.5-6s6 2 7.5 6"/></svg>
+          Clientes
+        </div>
+        <div class="nav-item" data-section="fornecedores" onclick="goTo('fornecedores')">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="10" width="18" height="9" rx="1.5"/><path d="M7 10V7a5 5 0 0110 0v3"/></svg>
+          Fornecedores
+        </div>
+      </div>
+
+      <div class="nav-group" data-group="retaguarda">
+        <div class="nav-label">Retaguarda</div>
+        <div class="nav-item" data-section="financeiro" onclick="goTo('financeiro')">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M9.5 9.5c0-1.4 1.2-2 2.5-2s2.5.7 2.5 2-1.1 1.7-2.5 2-2.5.6-2.5 2 1.2 2 2.5 2 2.5-.6 2.5-2"/></svg>
+          Financeiro
+        </div>
+        <div class="nav-item" data-section="compras" onclick="goTo('compras')">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 6h15l-1.5 9h-12z"/><path d="M6 6L4.5 3H2M9 21a1 1 0 100-2 1 1 0 000 2zM18 21a1 1 0 100-2 1 1 0 000 2z"/></svg>
+          Compras
+        </div>
+      </div>
+    </nav>
+
+    <div class="sidebar-foot">
+      <div class="role-box">
+        <div class="role-box-avatar" id="role-avatar">A</div>
+        <div>
+          <div class="role-box-name" id="role-name">Administrador</div>
+          <div class="role-box-sub">Sessão atual</div>
+        </div>
+      </div>
+      <button class="btn btn-sm btn-ghost" style="width:100%;margin-bottom:12px;justify-content:center;" onclick="logout()">Trocar usuário</button>
+      <b>POC navegável</b> — dados de demonstração em memória (não persistem ao recarregar a página).
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main">
+
+    <!-- DASHBOARD -->
+    <section class="section active" id="sec-dashboard">
+      <div class="topbar">
+        <div>
+          <div class="page-title">Painel geral</div>
+          <div class="page-sub">Visão consolidada da operação de locação</div>
+        </div>
+        <div class="topbar-right"><div class="date-chip" id="clock"></div></div>
+      </div>
+
+      <div class="kpi-grid" id="kpi-grid"></div>
+
+      <div class="grid-2">
+        <div class="panel">
+          <div class="panel-head">
+            <div class="panel-title">Pedidos em andamento<small>Separação, em locação e aguardando conferência</small></div>
+          </div>
+          <div id="dash-pedidos"></div>
+        </div>
+        <div class="panel">
+          <div class="panel-head">
+            <div class="panel-title">Contas a receber<small>Próximos vencimentos</small></div>
+          </div>
+          <div id="dash-financeiro"></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head"><div class="panel-title">Fluxo do processo<small>Como as áreas se conectam neste sistema</small></div></div>
+        <div class="stepper" style="flex-wrap:wrap;gap:6px 0;">
+          <div class="step done"><div class="step-dot">1</div><div class="step-label">Orçamento (editável)</div></div>
+          <div class="step-line"></div>
+          <div class="step done"><div class="step-dot">2</div><div class="step-label">Aprovação → vira Pedido</div></div>
+          <div class="step-line"></div>
+          <div class="step done"><div class="step-dot">3</div><div class="step-label">Lista de Separação</div></div>
+          <div class="step-line"></div>
+          <div class="step done"><div class="step-dot">4</div><div class="step-label">Conta a Receber gerada</div></div>
+          <div class="step-line"></div>
+          <div class="step current"><div class="step-dot">5</div><div class="step-label">Locação em campo</div></div>
+          <div class="step-line"></div>
+          <div class="step"><div class="step-dot">6</div><div class="step-label">Devolução → Conferência</div></div>
+          <div class="step-line"></div>
+          <div class="step"><div class="step-dot">7</div><div class="step-label">Volta ao estoque</div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ESTOQUE -->
+    <section class="section" id="sec-estoque">
+      <div class="topbar">
+        <div><div class="page-title">Estoque</div><div class="page-sub">Controle por unidade / patrimônio individual</div></div>
+        <div class="topbar-right"><button class="btn btn-primary" onclick="openModal('modal-equip')">+ Novo equipamento</button></div>
+      </div>
+      <div class="banner"><span>ℹ️</span><span>Cada unidade física tem um <b>código de patrimônio único</b>, permitindo rastrear onde cada item está, seu histórico de manutenção e disponibilidade real — diferente de um controle por "quantidade total".</span></div>
+      <div class="toolbar">
+        <input class="search" id="estoque-search" placeholder="Buscar por patrimônio, modelo ou categoria..." oninput="renderEstoque()">
+        <div class="filters" id="estoque-filters"></div>
+      </div>
+      <div class="panel"><div id="estoque-table"></div></div>
+    </section>
+
+    <!-- CLIENTES -->
+    <section class="section" id="sec-clientes">
+      <div class="topbar">
+        <div><div class="page-title">Clientes</div><div class="page-sub">Cadastro de locatários</div></div>
+        <div class="topbar-right"><button class="btn btn-primary" onclick="openModal('modal-cliente')">+ Novo cliente</button></div>
+      </div>
+      <div class="panel"><div id="clientes-table"></div></div>
+    </section>
+
+    <!-- FORNECEDORES -->
+    <section class="section" id="sec-fornecedores">
+      <div class="topbar">
+        <div><div class="page-title">Fornecedores</div><div class="page-sub">Cadastro de fornecedores usados em Compras</div></div>
+        <div class="topbar-right"><button class="btn btn-primary" onclick="openModal('modal-fornecedor')">+ Novo fornecedor</button></div>
+      </div>
+      <div class="panel"><div id="fornecedores-table"></div></div>
+    </section>
+
+    <!-- ORÇAMENTOS -->
+    <section class="section" id="sec-orcamentos">
+      <div class="topbar">
+        <div><div class="page-title">Orçamentos</div><div class="page-sub">Editáveis enquanto não aprovados. Ao aprovar, geram Pedido automaticamente.</div></div>
+        <div class="topbar-right"><button class="btn btn-primary" onclick="openModal('modal-orcamento')">+ Novo orçamento</button></div>
+      </div>
+      <div class="toolbar">
+        <input class="search" id="orc-search-cliente" placeholder="Buscar por cliente..." oninput="renderOrcamentos()">
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+          <span class="helptext" style="margin:0;">Evento de</span>
+          <input class="search" style="min-width:150px;" type="date" id="orc-filtro-data-de" onchange="renderOrcamentos()">
+          <span class="helptext" style="margin:0;">até</span>
+          <input class="search" style="min-width:150px;" type="date" id="orc-filtro-data-ate" onchange="renderOrcamentos()">
+          <button class="btn btn-sm btn-ghost" onclick="limparFiltrosOrcamento()">Limpar filtros</button>
+        </div>
+      </div>
+      <div class="panel"><div id="orcamentos-table"></div></div>
+    </section>
+
+    <!-- PEDIDOS -->
+    <section class="section" id="sec-pedidos">
+      <div class="topbar">
+        <div><div class="page-title" id="pedidos-page-title">Pedidos</div><div class="page-sub" id="pedidos-page-sub">Gerados a partir de orçamentos aprovados</div></div>
+      </div>
+      <div class="toolbar">
+        <input class="search" id="ped-search-cliente" placeholder="Buscar por cliente..." oninput="renderPedidos()">
+        <input class="search" id="ped-search-numero" placeholder="Nº do pedido (ex: 5001)" oninput="renderPedidos()">
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+          <span class="helptext" style="margin:0;">Evento de</span>
+          <input class="search" style="min-width:150px;" type="date" id="ped-filtro-data-de" onchange="renderPedidos()">
+          <span class="helptext" style="margin:0;">até</span>
+          <input class="search" style="min-width:150px;" type="date" id="ped-filtro-data-ate" onchange="renderPedidos()">
+          <button class="btn btn-sm btn-ghost" onclick="limparFiltrosPedidos()">Limpar filtros</button>
+        </div>
+      </div>
+      <div id="pedidos-list"></div>
+    </section>
+
+    <!-- DEVOLUÇÕES / CONFERÊNCIA -->
+    <section class="section" id="sec-devolucoes">
+      <div class="topbar">
+        <div><div class="page-title">Devoluções &amp; Conferência</div><div class="page-sub">Ao devolver, o material fica bloqueado até aprovação da conferência</div></div>
+      </div>
+      <div id="devolucoes-list"></div>
+    </section>
+
+    <!-- FINANCEIRO -->
+    <section class="section" id="sec-financeiro">
+      <div class="topbar">
+        <div><div class="page-title">Financeiro</div><div class="page-sub">Contas a receber (locações) e contas a pagar (compras)</div></div>
+      </div>
+      <div class="subtabs">
+        <div class="subtab active" id="ftab-receber" onclick="financeiroTab('receber')">Contas a Receber</div>
+        <div class="subtab" id="ftab-pagar" onclick="financeiroTab('pagar')">Contas a Pagar</div>
+      </div>
+      <div class="subpanel active" id="fpanel-receber">
+        <div class="panel">
+          <div class="panel-head"><div class="panel-title">Contas a Receber<small>Geradas automaticamente ao aprovar um orçamento</small></div></div>
+          <div id="cr-table"></div>
+        </div>
+      </div>
+      <div class="subpanel" id="fpanel-pagar">
+        <div class="panel">
+          <div class="panel-head"><div class="panel-title">Contas a Pagar<small>Geradas ao emitir um pedido de compra</small></div></div>
+          <div id="cp-table"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- COMPRAS -->
+    <section class="section" id="sec-compras">
+      <div class="topbar">
+        <div><div class="page-title">Compras</div><div class="page-sub">Reposição e aquisição de novos equipamentos</div></div>
+        <div class="topbar-right"><button class="btn btn-primary" onclick="openModal('modal-compra')">+ Novo pedido de compra</button></div>
+      </div>
+      <div class="panel"><div id="compras-table"></div></div>
+    </section>
+
+  </main>
+</div>
+
+<!-- ===================== MODALS ===================== -->
+
+<div class="overlay" id="modal-cliente">
+  <div class="modal">
+    <div class="modal-head"><div class="modal-title">Novo cliente</div><button class="close-x" onclick="closeModal('modal-cliente')">×</button></div>
+    <div class="row2">
+      <div class="field"><label>Nome / Razão social</label><input id="cli-nome" placeholder="Ex: Buffet Jardim das Rosas"></div>
+      <div class="field"><label>CPF/CNPJ</label><input id="cli-doc" placeholder="00.000.000/0000-00"></div>
+    </div>
+    <div class="row2">
+      <div class="field"><label>Telefone</label><input id="cli-tel" placeholder="(11) 99999-0000"></div>
+      <div class="field"><label>E-mail</label><input id="cli-email" placeholder="contato@cliente.com"></div>
+    </div>
+    <div class="row2">
+      <div class="field"><label>Nome do contato / responsável</label><input id="cli-contato" placeholder="Ex: Marcos Silva"></div>
+      <div class="field"><label>Local do evento (padrão)</label><input id="cli-local-evento" placeholder="Ex: Salão de festas Vila Real"></div>
+    </div>
+    <div class="field"><label>Endereço do evento (padrão)</label><input id="cli-end" placeholder="Rua, número, bairro, cidade"></div>
+    <div class="modal-foot">
+      <button class="btn btn-ghost" onclick="closeModal('modal-cliente')">Cancelar</button>
+      <button class="btn btn-primary" onclick="salvarCliente()">Salvar cliente</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="modal-fornecedor">
+  <div class="modal">
+    <div class="modal-head"><div class="modal-title">Novo fornecedor</div><button class="close-x" onclick="closeModal('modal-fornecedor')">×</button></div>
+    <div class="row2">
+      <div class="field"><label>Nome do fornecedor</label><input id="forn-nome" placeholder="Ex: AudioTech Distribuidora"></div>
+      <div class="field"><label>CNPJ</label><input id="forn-doc" placeholder="00.000.000/0000-00"></div>
+    </div>
+    <div class="row2">
+      <div class="field"><label>Categoria fornecida</label><select id="forn-cat"><option>Som</option><option>Imagem</option><option>Estrutura</option><option>Diversos</option></select></div>
+      <div class="field"><label>Telefone</label><input id="forn-tel" placeholder="(11) 3344-5566"></div>
+    </div>
+    <div class="field"><label>Nome do contato</label><input id="forn-contato" placeholder="Ex: Carla Souza"></div>
+    <div class="modal-foot">
+      <button class="btn btn-ghost" onclick="closeModal('modal-fornecedor')">Cancelar</button>
+      <button class="btn btn-primary" onclick="salvarFornecedor()">Salvar fornecedor</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="modal-equip">
+  <div class="modal">
+    <div class="modal-head"><div class="modal-title" id="eq-modal-title">Novo equipamento</div><button class="close-x" onclick="closeModal('modal-equip')">×</button></div>
+    <input type="hidden" id="eq-editing-id">
+    <div class="row2">
+      <div class="field"><label>Categoria</label>
+        <select id="eq-cat"><option>Som</option><option>Imagem</option><option>Estrutura</option></select>
+      </div>
+      <div class="field"><label>Modelo</label><input id="eq-modelo" placeholder="Ex: Caixa Ativa JBL 15”"></div>
+    </div>
+    <div class="row2">
+      <div class="field"><label>Código de patrimônio</label><input id="eq-patrimonio" placeholder="Gerado automaticamente se vazio"></div>
+      <div class="field"><label>Valor de custo (R$)</label><input id="eq-custo" type="number" placeholder="1200"></div>
+    </div>
+    <div class="row2">
+      <div class="field"><label>Valor de locação/dia (R$)</label><input id="eq-valor" type="number" placeholder="150"></div>
+      <div class="field" id="eq-status-field" style="display:none;"><label>Status</label>
+        <select id="eq-status"><option>Disponível</option><option>Reservado</option><option>Alugado</option><option>Em Conferência</option><option>Manutenção</option></select>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-ghost" onclick="closeModal('modal-equip')">Cancelar</button>
+      <button class="btn btn-primary" onclick="salvarEquipamento()" id="eq-save-btn">Adicionar ao estoque</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="modal-orcamento">
+  <div class="modal" style="max-width:720px;">
+    <div class="modal-head"><div class="modal-title" id="orc-modal-title">Novo orçamento</div><button class="close-x" onclick="closeModal('modal-orcamento')">×</button></div>
+    <input type="hidden" id="orc-editing-id">
+    <div class="row2">
+      <div class="field"><label>Cliente</label><select id="orc-cliente"></select></div>
+      <div class="field"><label>Data do evento</label><input id="orc-data" type="date"></div>
+    </div>
+    <div class="field">
+      <label>Adicionar item do estoque</label>
+      <div class="combo" id="orc-combo">
+        <div class="combo-control">
+          <input class="combo-input" id="orc-catalog-search" placeholder="Clique para ver o estoque ou digite para buscar..." autocomplete="off" oninput="onCatalogSearchInput()" onfocus="openCatalogDropdown()">
+          <button type="button" class="combo-arrow-btn" onclick="toggleCatalogDropdown(event)" aria-label="Abrir opções do estoque">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M6 9l6 6 6-6"/></svg>
+          </button>
+        </div>
+        <div class="catalog-box combo-dropdown" id="orc-catalog"></div>
+      </div>
+    </div>
+    <div class="field"><label>Itens do orçamento</label>
+      <div id="orc-itens"></div>
+      <button class="add-line-btn" onclick="addOrcItemLine()">+ adicionar item manualmente</button>
+    </div>
+    <div class="field"><label>Observações</label><textarea id="orc-obs" rows="2" placeholder="Condições de pagamento, frete, montagem..."></textarea></div>
+    <div style="text-align:right;font-size:14px;margin-top:6px;">Total estimado: <b class="mono" id="orc-total" style="color:var(--amber-bright);font-size:17px;">R$ 0,00</b></div>
+    <div class="modal-foot">
+      <button class="btn btn-ghost" onclick="closeModal('modal-orcamento')">Cancelar</button>
+      <button class="btn btn-primary" onclick="salvarOrcamento()">Salvar orçamento (rascunho)</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="modal-compra">
+  <div class="modal">
+    <div class="modal-head"><div class="modal-title">Novo pedido de compra</div><button class="close-x" onclick="closeModal('modal-compra')">×</button></div>
+    <div class="field"><label>Fornecedor</label><select id="compra-fornecedor"></select>
+      <div class="helptext">Não achou o fornecedor? Cadastre em <a href="#" onclick="closeModal('modal-compra');goTo('fornecedores');return false;" style="color:var(--amber-bright);">Fornecedores</a> antes.</div>
+    </div>
+    <div class="row2">
+      <div class="field"><label>Categoria</label><select id="compra-cat"><option>Som</option><option>Imagem</option><option>Estrutura</option></select></div>
+      <div class="field"><label>Modelo</label><input id="compra-modelo" placeholder="Ex: Microfone Sem Fio Shure"></div>
+    </div>
+    <div class="row2">
+      <div class="field"><label>Quantidade</label><input id="compra-qtd" type="number" value="1" min="1"></div>
+      <div class="field"><label>Valor unitário (R$)</label><input id="compra-valor" type="number" placeholder="800"></div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-ghost" onclick="closeModal('modal-compra')">Cancelar</button>
+      <button class="btn btn-primary" onclick="salvarCompra()">Emitir pedido de compra</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="modal-conferencia">
+  <div class="modal" style="max-width:680px;">
+    <div class="modal-head"><div class="modal-title">Conferência de devolução</div><button class="close-x" onclick="closeModal('modal-conferencia')">×</button></div>
+    <div class="banner"><span>🔍</span><span>Avalie cada unidade devolvida. Itens <b>danificados</b> vão para manutenção; itens <b>faltantes</b> ficam pendentes de tratativa. Apenas itens "OK" retornam ao estoque disponível.</span></div>
+    <div id="conf-itens"></div>
+    <div class="modal-foot">
+      <button class="btn btn-ghost" onclick="closeModal('modal-conferencia')">Fechar</button>
+      <button class="btn btn-primary" onclick="aprovarConferencia()">Aprovar conferência</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast-wrap" id="toast-wrap"></div>
+
+<script>
+/* =========================================================
+   BASE DE DADOS EM MEMÓRIA (dados de demonstração da POC)
+========================================================= */
+/* =========================================================
+   PERFIS DE ACESSO (PERMISSÕES)
+========================================================= */
+const ROLE_CONFIG = {
+  admin: {
+    label: "Administrador",
+    avatarLetter: "A",
+    allowedSections: ["dashboard","estoque","clientes","fornecedores","orcamentos","pedidos","devolucoes","financeiro","compras"],
+    defaultSection: "dashboard",
+    seeValores: true
+  },
+  separador: {
+    label: "Separador de Materiais",
+    avatarLetter: "S",
+    allowedSections: ["pedidos","devolucoes"],
+    defaultSection: "pedidos",
+    seeValores: false
+  }
+};
+let currentRole = null;
+function roleCfg(){ return ROLE_CONFIG[currentRole] || ROLE_CONFIG.admin; }
+
+function loginAs(role){
+  currentRole = role;
+  document.getElementById("login-screen").classList.add("hidden");
+  applyRolePermissions();
+  goTo(roleCfg().defaultSection);
+}
+function logout(){
+  currentRole = null;
+  document.getElementById("login-screen").classList.remove("hidden");
+}
+function applyRolePermissions(){
+  const cfg = roleCfg();
+  document.querySelectorAll(".nav-item[data-section]").forEach(item=>{
+    const sec = item.getAttribute("data-section");
+    item.style.display = cfg.allowedSections.includes(sec) ? "" : "none";
+  });
+  document.querySelectorAll(".nav-group").forEach(group=>{
+    const temItemVisivel = [...group.querySelectorAll(".nav-item[data-section]")].some(item=>item.style.display !== "none");
+    group.style.display = temItemVisivel ? "" : "none";
+  });
+  const navPedidosLabel = document.getElementById("nav-pedidos-label");
+  if(navPedidosLabel){ navPedidosLabel.textContent = currentRole==="separador" ? "Separação de Materiais" : "Pedidos"; }
+  const roleName = document.getElementById("role-name");
+  const roleAvatar = document.getElementById("role-avatar");
+  if(roleName){ roleName.textContent = cfg.label; }
+  if(roleAvatar){ roleAvatar.textContent = cfg.avatarLetter; }
+}
+
+let seq = { equip:100, cli:10, orc:1000, ped:5000, cr:9000, cp:8000, compra:7000, conf:6000, forn:400 };
+
+let db = {
+  equipamentos: [],
+  clientes: [],
+  fornecedores: [],
+  orcamentos: [],
+  pedidos: [],
+  contasReceber: [],
+  contasPagar: [],
+  compras: [],
+  conferencias: []
+};
+
+function seedData(){
+  const cats = {
+    Som:["Caixa Ativa JBL 15\"","Mesa de Som Behringer X32","Microfone Sem Fio Shure SM58","Subwoofer 18\" Ativo"],
+    Imagem:["Telão LED P3 3x2m","Projetor Epson 6000 lumens","TV LED 55\" Suporte Móvel","Tela de Projeção 120\""],
+    Estrutura:["Treliça Q30 2m","Praticável 2x1m","Truss Box Truss 3m","Iluminação Par LED RGB"]
+  };
+  Object.entries(cats).forEach(([cat, modelos])=>{
+    modelos.forEach((modelo, mi)=>{
+      const qty = 3 + (mi%3);
+      for(let i=1;i<=qty;i++){
+        const valorDia = [150,900,60,220,3200,1400,650,180,340,280,410,95][Math.floor(Math.random()*12)] || 200;
+        db.equipamentos.push({
+          id: seq.equip++,
+          patrimonio: cat.substring(0,3).toUpperCase()+"-"+String(seq.equip).slice(-3),
+          categoria: cat,
+          modelo: modelo,
+          status: "Disponível",
+          valorCusto: Math.round(valorDia * (6 + Math.random()*4)),
+          valorDia: valorDia,
+          vezesLocado: Math.floor(Math.random()*8)
+        });
+      }
+    });
+  });
+
+  db.clientes = [
+    {id: seq.cli++, nome:"Buffet Jardim das Rosas", doc:"12.345.678/0001-90", tel:"(11) 4321-0099", email:"contato@jardimdasrosas.com.br", contato:"Fernanda Lima", localEvento:"Buffet Jardim das Rosas - Salão Nobre", endereco:"Av. das Nações, 500 - São Paulo/SP"},
+    {id: seq.cli++, nome:"Igreja Comunidade Viva", doc:"98.765.432/0001-11", tel:"(11) 3344-5566", email:"eventos@comunidadeviva.org", contato:"Pastor Ricardo Alves", localEvento:"Templo Comunidade Viva - Salão Principal", endereco:"Rua da Paz, 120 - São Paulo/SP"},
+    {id: seq.cli++, nome:"Marcos Produções de Eventos", doc:"321.654.987-00", tel:"(11) 98888-1122", email:"marcos@mprodutora.com", contato:"Marcos Pereira", localEvento:"A definir conforme evento", endereco:"Rua Augusta, 900 - São Paulo/SP"}
+  ];
+
+  db.fornecedores = [
+    {id: seq.forn++, nome:"AudioTech Distribuidora", doc:"11.222.333/0001-44", categoria:"Som", tel:"(11) 3222-1100", contato:"Carla Souza"},
+    {id: seq.forn++, nome:"VisualMax Equipamentos", doc:"22.333.444/0001-55", categoria:"Imagem", tel:"(11) 3555-2200", contato:"Rodrigo Nunes"},
+    {id: seq.forn++, nome:"Estruturas Metálicas Silva", doc:"33.444.555/0001-66", categoria:"Estrutura", tel:"(11) 3999-4400", contato:"Paulo Silva"}
+  ];
+
+  // Orçamento em rascunho (editável)
+  db.orcamentos.push({
+    id: seq.orc++, numero:"ORC-1000", clienteId: db.clientes[0].id,
+    dataEvento: "2026-08-15", status:"Rascunho", obs:"Montagem véspera às 18h.",
+    itens:[{categoria:"Som", modelo:"Caixa Ativa JBL 15\"", qtd:4, valorUnit:150},
+           {categoria:"Imagem", modelo:"Telão LED P3 3x2m", qtd:1, valorUnit:3200}],
+    criadoEm: "2026-07-18"
+  });
+
+  // Um segundo orçamento aprovado -> já gera pedido em locação (demo do fluxo em andamento)
+  const orc2 = {
+    id: seq.orc++, numero:"ORC-1001", clienteId: db.clientes[1].id,
+    dataEvento: "2026-07-25", status:"Rascunho",
+    obs:"Culto especial - som e telão.",
+    itens:[{categoria:"Som", modelo:"Mesa de Som Behringer X32", qtd:1, valorUnit:900},
+           {categoria:"Som", modelo:"Caixa Ativa JBL 15\"", qtd:2, valorUnit:150},
+           {categoria:"Imagem", modelo:"Projetor Epson 6000 lumens", qtd:1, valorUnit:1400}],
+    criadoEm:"2026-07-10"
+  };
+  db.orcamentos.push(orc2);
+  aprovarOrcamento(orc2.id, {silent:true});
+  // avança esse pedido para "Em Locação" para simular operação já em campo
+  const pedidoDemo = db.pedidos.find(p=>p.orcamentoId===orc2.id);
+  if(pedidoDemo){ confirmarRetirada(pedidoDemo.id, {silent:true}); }
+
+  // Mais 10 orçamentos de demonstração (mix de rascunho / aprovado, várias datas e clientes)
+  const maisOrcamentos = [
+    { cli:0, data:"2026-08-01", status:"Rascunho", obs:"Cliente pediu revisão do som antes de fechar.",
+      itens:[{categoria:"Som", modelo:"Microfone Sem Fio Shure SM58", qtd:2, valorUnit:60},
+             {categoria:"Imagem", modelo:"TV LED 55\" Suporte Móvel", qtd:1, valorUnit:650}] },
+    { cli:1, data:"2026-08-10", status:"Rascunho", obs:"Aguardando confirmação de data do culto.",
+      itens:[{categoria:"Som", modelo:"Subwoofer 18\" Ativo", qtd:1, valorUnit:220},
+             {categoria:"Imagem", modelo:"Tela de Projeção 120\"", qtd:1, valorUnit:180}] },
+    { cli:2, data:"2026-08-20", status:"Aprovado", avancar:false, obs:"Evento corporativo - montagem às 14h.",
+      itens:[{categoria:"Estrutura", modelo:"Truss Box Truss 3m", qtd:2, valorUnit:410},
+             {categoria:"Estrutura", modelo:"Iluminação Par LED RGB", qtd:4, valorUnit:95},
+             {categoria:"Som", modelo:"Caixa Ativa JBL 15\"", qtd:2, valorUnit:150}] },
+    { cli:0, data:"2026-09-02", status:"Rascunho", obs:"",
+      itens:[{categoria:"Estrutura", modelo:"Praticável 2x1m", qtd:3, valorUnit:280},
+             {categoria:"Estrutura", modelo:"Treliça Q30 2m", qtd:2, valorUnit:340}] },
+    { cli:1, data:"2026-09-12", status:"Aprovado", avancar:false, obs:"Culto de aniversário da igreja.",
+      itens:[{categoria:"Som", modelo:"Mesa de Som Behringer X32", qtd:1, valorUnit:900},
+             {categoria:"Som", modelo:"Microfone Sem Fio Shure SM58", qtd:4, valorUnit:60}] },
+    { cli:2, data:"2026-09-25", status:"Rascunho", obs:"Aguardando aprovação de orçamento pelo cliente.",
+      itens:[{categoria:"Imagem", modelo:"Projetor Epson 6000 lumens", qtd:1, valorUnit:1400},
+             {categoria:"Imagem", modelo:"TV LED 55\" Suporte Móvel", qtd:1, valorUnit:650}] },
+    { cli:0, data:"2026-10-03", status:"Aprovado", avancar:true, obs:"Casamento - retirada na sexta-feira.",
+      itens:[{categoria:"Som", modelo:"Caixa Ativa JBL 15\"", qtd:3, valorUnit:150},
+             {categoria:"Som", modelo:"Subwoofer 18\" Ativo", qtd:2, valorUnit:220}] },
+    { cli:1, data:"2026-10-15", status:"Rascunho", obs:"",
+      itens:[{categoria:"Imagem", modelo:"Telão LED P3 3x2m", qtd:1, valorUnit:3200}] },
+    { cli:2, data:"2026-10-28", status:"Aprovado", avancar:true, obs:"Formatura - som e iluminação completos.",
+      itens:[{categoria:"Estrutura", modelo:"Iluminação Par LED RGB", qtd:6, valorUnit:95},
+             {categoria:"Estrutura", modelo:"Treliça Q30 2m", qtd:1, valorUnit:340}] },
+    { cli:0, data:"2026-11-05", status:"Rascunho", obs:"Cliente pediu para aguardar confirmação do buffet.",
+      itens:[{categoria:"Imagem", modelo:"Tela de Projeção 120\"", qtd:2, valorUnit:180},
+             {categoria:"Som", modelo:"Microfone Sem Fio Shure SM58", qtd:1, valorUnit:60}] }
+  ];
+
+  maisOrcamentos.forEach(def=>{
+    const numero = "ORC-"+(seq.orc++);
+    const novo = {
+      id: parseInt(numero.split("-")[1]), numero,
+      clienteId: db.clientes[def.cli].id, dataEvento: def.data, status:"Rascunho",
+      obs: def.obs, itens: def.itens, criadoEm: def.data
+    };
+    db.orcamentos.push(novo);
+    if(def.status==="Aprovado"){
+      aprovarOrcamento(novo.id, {silent:true});
+      if(def.avancar){
+        const pedido = db.pedidos.find(p=>p.orcamentoId===novo.id);
+        if(pedido){ confirmarRetirada(pedido.id, {silent:true}); }
+      }
+    }
+  });
+}
+
+/* =========================================================
+   NAVEGAÇÃO
+========================================================= */
+function goTo(section){
+  if(currentRole && !roleCfg().allowedSections.includes(section)){
+    toast("Acesso restrito para o perfil "+roleCfg().label+".");
+    section = roleCfg().defaultSection;
+  }
+  document.querySelectorAll(".section").forEach(s=>s.classList.remove("active"));
+  document.querySelectorAll(".nav-item").forEach(n=>n.classList.remove("active"));
+  document.getElementById("sec-"+section).classList.add("active");
+  const navItem = document.querySelector('.nav-item[data-section="'+section+'"]');
+  if(navItem){ navItem.classList.add("active"); }
+  renderAll();
+}
+
+function openModal(id){
+  if(id==='modal-orcamento'){
+    if(!document.getElementById('orc-editing-id').value){ prepararNovoOrcamento(); }
+    renderCatalogoOrcamento();
+  }
+  if(id==='modal-cliente'){ populateClienteSelect(); }
+  if(id==='modal-compra'){ populateFornecedorSelect(); }
+  if(id==='modal-equip' && !document.getElementById('eq-editing-id').value){ prepararNovoEquipamento(); }
+  document.getElementById(id).classList.add("active");
+}
+function closeModal(id){
+  document.getElementById(id).classList.remove("active");
+  if(id==='modal-orcamento'){ document.getElementById('orc-editing-id').value=''; closeCatalogDropdown(); }
+  if(id==='modal-equip'){ document.getElementById('eq-editing-id').value=''; }
+}
+
+function toast(msg){
+  const wrap = document.getElementById("toast-wrap");
+  const t = document.createElement("div");
+  t.className="toast"; t.textContent=msg;
+  wrap.appendChild(t);
+  setTimeout(()=>{ t.style.opacity='0'; t.style.transition='opacity .3s'; setTimeout(()=>t.remove(),300); }, 3200);
+}
+
+function fmtMoney(v){ return "R$ " + Number(v||0).toLocaleString('pt-BR', {minimumFractionDigits:2, maximumFractionDigits:2}); }
+function fmtDate(d){ if(!d) return "—"; const [y,m,dd]=d.split("-"); return dd+"/"+m+"/"+y; }
+function cliNome(id){ const c = db.clientes.find(c=>c.id===id); return c? c.nome : "—"; }
+
+/* =========================================================
+   DASHBOARD
+========================================================= */
+function renderDashboard(){
+  const disponiveis = db.equipamentos.filter(e=>e.status==="Disponível").length;
+  const totalEquip = db.equipamentos.length;
+  const orcAbertos = db.orcamentos.filter(o=>o.status==="Rascunho").length;
+  const pedidosAtivos = db.pedidos.filter(p=>p.status!=="Finalizado").length;
+  const confPendentes = db.conferencias.filter(c=>c.status==="Pendente").length;
+  const crPendente = db.contasReceber.filter(c=>c.status==="Pendente").reduce((s,c)=>s+c.valor,0);
+
+  document.getElementById("kpi-grid").innerHTML = `
+    <div class="kpi"><div class="kpi-label">Equipamentos disponíveis</div><div class="kpi-value ok">${disponiveis}<span style="font-size:15px;color:var(--paper-faint);"> / ${totalEquip}</span></div><div class="kpi-foot">unidades prontas para locação</div></div>
+    <div class="kpi"><div class="kpi-label">Orçamentos em aberto</div><div class="kpi-value amber">${orcAbertos}</div><div class="kpi-foot">aguardando aprovação do cliente</div></div>
+    <div class="kpi"><div class="kpi-label">Pedidos ativos</div><div class="kpi-value">${pedidosAtivos}</div><div class="kpi-foot">em separação, locação ou conferência</div></div>
+    <div class="kpi"><div class="kpi-label">A receber (pendente)</div><div class="kpi-value warn">${fmtMoney(crPendente)}</div><div class="kpi-foot">${confPendentes} conferência(s) pendente(s)</div></div>
+  `;
+
+  const ativos = db.pedidos.filter(p=>p.status!=="Finalizado");
+  document.getElementById("dash-pedidos").innerHTML = ativos.length ? `
+    <table><thead><tr><th>Pedido</th><th>Cliente</th><th>Status</th><th></th></tr></thead><tbody>
+    ${ativos.map(p=>`<tr class="hoverable"><td class="mono">${p.numero}</td><td>${cliNome(p.clienteId)}</td><td>${tagPedido(p.status)}</td><td class="right"><button class="btn btn-sm" onclick="goTo('pedidos')">Ver</button></td></tr>`).join("")}
+    </tbody></table>` : `<div class="empty">Nenhum pedido ativo no momento.</div>`;
+
+  const cr = db.contasReceber.filter(c=>c.status==="Pendente").sort((a,b)=>a.vencimento.localeCompare(b.vencimento)).slice(0,5);
+  document.getElementById("dash-financeiro").innerHTML = cr.length ? `
+    <table><thead><tr><th>Cliente</th><th>Venc.</th><th class="right">Valor</th></tr></thead><tbody>
+    ${cr.map(c=>`<tr class="hoverable"><td>${cliNome(c.clienteId)}</td><td class="mono">${fmtDate(c.vencimento)}</td><td class="right mono">${fmtMoney(c.valor)}</td></tr>`).join("")}
+    </tbody></table>` : `<div class="empty">Nenhuma conta a receber pendente.</div>`;
+
+  document.getElementById("badge-orc").textContent = orcAbertos;
+  document.getElementById("badge-ped").textContent = currentRole==="separador" ? db.pedidos.filter(p=>p.status==="Separação").length : pedidosAtivos;
+  document.getElementById("badge-dev").textContent = confPendentes;
+}
+
+/* =========================================================
+   ESTOQUE
+========================================================= */
+let estoqueFiltro = "Todos";
+function tagEstoque(status){
+  const map = {"Disponível":"tag-ok","Reservado":"tag-info","Alugado":"tag-amber","Em Conferência":"tag-warn","Manutenção":"tag-danger"};
+  return `<span class="tag ${map[status]||'tag-neutral'}"><span class="dot"></span>${status}</span>`;
+}
+function renderEstoque(){
+  const term = (document.getElementById("estoque-search")?.value||"").toLowerCase();
+  const statuses = ["Todos","Disponível","Reservado","Alugado","Em Conferência","Manutenção"];
+  document.getElementById("estoque-filters").innerHTML = statuses.map(s=>
+    `<div class="chip ${estoqueFiltro===s?'active':''}" onclick="estoqueFiltro='${s}';renderEstoque()">${s}</div>`).join("");
+
+  let list = db.equipamentos.filter(e=>{
+    const matchTerm = !term || e.patrimonio.toLowerCase().includes(term) || e.modelo.toLowerCase().includes(term) || e.categoria.toLowerCase().includes(term);
+    const matchStatus = estoqueFiltro==="Todos" || e.status===estoqueFiltro;
+    return matchTerm && matchStatus;
+  });
+
+  document.getElementById("estoque-table").innerHTML = list.length ? `
+    <table><thead><tr><th>Patrimônio</th><th>Categoria</th><th>Modelo</th><th class="right">Valor custo</th><th class="right">Valor locação/dia</th><th class="right">Vezes locado</th><th>Status</th><th></th></tr></thead><tbody>
+    ${list.map(e=>`<tr class="hoverable"><td class="mono">${e.patrimonio}</td><td>${e.categoria}</td><td>${e.modelo}</td><td class="right mono">${fmtMoney(e.valorCusto)}</td><td class="right mono">${fmtMoney(e.valorDia)}</td><td class="right mono">${e.vezesLocado||0}</td><td>${tagEstoque(e.status)}</td><td class="right"><button class="btn btn-sm" onclick="editarEquipamento(${e.id})">Editar</button></td></tr>`).join("")}
+    </tbody></table>` : `<div class="empty">Nenhum equipamento encontrado.</div>`;
+}
+
+function prepararNovoEquipamento(){
+  document.getElementById("eq-modal-title").textContent = "Novo equipamento";
+  document.getElementById("eq-save-btn").textContent = "Adicionar ao estoque";
+  document.getElementById("eq-editing-id").value = "";
+  document.getElementById("eq-status-field").style.display = "none";
+  document.getElementById("eq-cat").value = "Som";
+  document.getElementById("eq-modelo").value = "";
+  document.getElementById("eq-patrimonio").value = "";
+  document.getElementById("eq-custo").value = "";
+  document.getElementById("eq-valor").value = "";
+}
+function editarEquipamento(id){
+  const e = db.equipamentos.find(x=>x.id===id);
+  if(!e){ toast("Equipamento não encontrado."); return; }
+  document.getElementById("eq-modal-title").textContent = "Editar equipamento "+e.patrimonio;
+  document.getElementById("eq-save-btn").textContent = "Salvar alterações";
+  document.getElementById("eq-editing-id").value = e.id;
+  document.getElementById("eq-cat").value = e.categoria;
+  document.getElementById("eq-modelo").value = e.modelo;
+  document.getElementById("eq-patrimonio").value = e.patrimonio;
+  document.getElementById("eq-custo").value = e.valorCusto || "";
+  document.getElementById("eq-valor").value = e.valorDia || "";
+  document.getElementById("eq-status-field").style.display = "block";
+  document.getElementById("eq-status").value = e.status;
+  openModal("modal-equip");
+}
+function salvarEquipamento(){
+  const cat = document.getElementById("eq-cat").value;
+  const modelo = document.getElementById("eq-modelo").value.trim();
+  let patrimonio = document.getElementById("eq-patrimonio").value.trim();
+  const custo = parseFloat(document.getElementById("eq-custo").value) || 0;
+  const valor = parseFloat(document.getElementById("eq-valor").value) || 0;
+  const editId = document.getElementById("eq-editing-id").value;
+  if(!modelo){ toast("Informe o modelo do equipamento."); return; }
+
+  if(editId){
+    const e = db.equipamentos.find(x=>x.id===parseInt(editId));
+    if(!patrimonio){ patrimonio = e.patrimonio; }
+    e.categoria=cat; e.modelo=modelo; e.patrimonio=patrimonio; e.valorCusto=custo; e.valorDia=valor;
+    e.status = document.getElementById("eq-status").value;
+    toast("Equipamento "+patrimonio+" atualizado.");
+  } else {
+    if(!patrimonio){ patrimonio = cat.substring(0,3).toUpperCase()+"-"+String(seq.equip).slice(-3); }
+    db.equipamentos.push({id:seq.equip++, patrimonio, categoria:cat, modelo, status:"Disponível", valorCusto:custo, valorDia:valor, vezesLocado:0});
+    toast("Equipamento "+patrimonio+" adicionado ao estoque.");
+  }
+  closeModal("modal-equip");
+  renderAll();
+}
+
+/* =========================================================
+   CLIENTES
+========================================================= */
+function renderClientes(){
+  document.getElementById("clientes-table").innerHTML = db.clientes.length ? `
+    <table><thead><tr><th>Nome</th><th>CPF/CNPJ</th><th>Telefone</th><th>E-mail</th><th>Contato</th><th>Local do evento</th></tr></thead><tbody>
+    ${db.clientes.map(c=>`<tr class="hoverable"><td>${c.nome}</td><td class="mono">${c.doc}</td><td class="mono">${c.tel}</td><td>${c.email}</td><td>${c.contato||"—"}</td><td>${c.localEvento||"—"}</td></tr>`).join("")}
+    </tbody></table>` : `<div class="empty">Nenhum cliente cadastrado.</div>`;
+}
+function populateClienteSelect(){
+  const sel = document.getElementById("orc-cliente");
+  if(sel){ sel.innerHTML = db.clientes.map(c=>`<option value="${c.id}">${c.nome}</option>`).join(""); }
+}
+function salvarCliente(){
+  const nome = document.getElementById("cli-nome").value.trim();
+  if(!nome){ toast("Informe o nome do cliente."); return; }
+  db.clientes.push({
+    id: seq.cli++, nome,
+    doc: document.getElementById("cli-doc").value.trim()||"—",
+    tel: document.getElementById("cli-tel").value.trim()||"—",
+    email: document.getElementById("cli-email").value.trim()||"—",
+    contato: document.getElementById("cli-contato").value.trim()||"—",
+    localEvento: document.getElementById("cli-local-evento").value.trim()||"—",
+    endereco: document.getElementById("cli-end").value.trim()||"—"
+  });
+  ["cli-nome","cli-doc","cli-tel","cli-email","cli-contato","cli-local-evento","cli-end"].forEach(id=>document.getElementById(id).value="");
+  closeModal("modal-cliente");
+  toast("Cliente cadastrado com sucesso.");
+  renderAll();
+}
+
+/* =========================================================
+   FORNECEDORES
+========================================================= */
+function renderFornecedores(){
+  const el = document.getElementById("fornecedores-table");
+  if(!el) return;
+  el.innerHTML = db.fornecedores.length ? `
+    <table><thead><tr><th>Nome</th><th>CNPJ</th><th>Categoria</th><th>Telefone</th><th>Contato</th></tr></thead><tbody>
+    ${db.fornecedores.map(f=>`<tr class="hoverable"><td>${f.nome}</td><td class="mono">${f.doc}</td><td>${f.categoria}</td><td class="mono">${f.tel}</td><td>${f.contato}</td></tr>`).join("")}
+    </tbody></table>` : `<div class="empty">Nenhum fornecedor cadastrado.</div>`;
+}
+function populateFornecedorSelect(){
+  const sel = document.getElementById("compra-fornecedor");
+  if(!sel) return;
+  sel.innerHTML = db.fornecedores.length
+    ? db.fornecedores.map(f=>`<option value="${f.id}">${f.nome} (${f.categoria})</option>`).join("")
+    : `<option value="">— cadastre um fornecedor primeiro —</option>`;
+}
+function salvarFornecedor(){
+  const nome = document.getElementById("forn-nome").value.trim();
+  if(!nome){ toast("Informe o nome do fornecedor."); return; }
+  db.fornecedores.push({
+    id: seq.forn++, nome,
+    doc: document.getElementById("forn-doc").value.trim()||"—",
+    categoria: document.getElementById("forn-cat").value,
+    tel: document.getElementById("forn-tel").value.trim()||"—",
+    contato: document.getElementById("forn-contato").value.trim()||"—"
+  });
+  ["forn-nome","forn-doc","forn-tel","forn-contato"].forEach(id=>document.getElementById(id).value="");
+  closeModal("modal-fornecedor");
+  toast("Fornecedor cadastrado com sucesso.");
+  renderAll();
+}
+
+/* =========================================================
+   ORÇAMENTOS
+========================================================= */
+function tagOrc(status){
+  const map = {"Rascunho":"tag-neutral","Aprovado":"tag-ok","Cancelado":"tag-danger"};
+  return `<span class="tag ${map[status]}"><span class="dot"></span>${status}</span>`;
+}
+function orcamentoTotal(orc){ return orc.itens.reduce((s,i)=>s+i.qtd*i.valorUnit,0); }
+
+function gerarPDFOrcamento(orcId){
+  const o = db.orcamentos.find(x=>x.id===orcId);
+  if(!o){ toast("Orçamento não encontrado."); return; }
+  if(!window.jspdf){ toast("Biblioteca de PDF não carregou (sem conexão com a internet)."); return; }
+  const cliente = db.clientes.find(c=>c.id===o.clienteId) || {};
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ unit:"mm", format:"a4" });
+  const pageW = doc.internal.pageSize.getWidth();
+  const marginX = 16;
+  let y = 20;
+
+  // Cabeçalho
+  doc.setFillColor(232,137,12);
+  doc.rect(0,0,pageW,10,'F');
+  doc.setFont("helvetica","bold"); doc.setFontSize(18); doc.setTextColor(30,25,15);
+  doc.text("StageFlow Locações", marginX, y); y+=6;
+  doc.setFont("helvetica","normal"); doc.setFontSize(10); doc.setTextColor(90,80,60);
+  doc.text("Locação de equipamentos para eventos — som, imagem e estrutura", marginX, y); y+=10;
+
+  doc.setDrawColor(220,220,220); doc.line(marginX, y, pageW-marginX, y); y+=8;
+
+  doc.setFont("helvetica","bold"); doc.setFontSize(14); doc.setTextColor(20,20,20);
+  doc.text("Orçamento "+o.numero, marginX, y); y+=6;
+  doc.setFont("helvetica","normal"); doc.setFontSize(10); doc.setTextColor(80,80,80);
+  doc.text("Emitido em "+fmtDate(new Date().toISOString().slice(0,10)), marginX, y); y+=10;
+
+  // Dados do cliente
+  const linhaCliente = [
+    ["Cliente:", cliente.nome || "—"],
+    ["Responsável do cliente:", cliente.contato || "—"],
+    ["Local da montagem:", cliente.localEvento || "—"],
+    ["Data do evento:", fmtDate(o.dataEvento)],
+    ["Telefone / E-mail:", (cliente.tel||"—") + "  /  " + (cliente.email||"—")]
+  ];
+  doc.setFontSize(10.5);
+  linhaCliente.forEach(([label,val])=>{
+    doc.setFont("helvetica","bold"); doc.setTextColor(60,60,60);
+    doc.text(label, marginX, y);
+    doc.setFont("helvetica","normal"); doc.setTextColor(20,20,20);
+    doc.text(String(val), marginX+48, y);
+    y+=6;
+  });
+  y+=4;
+
+  // Tabela de itens
+  doc.setFillColor(35,30,20);
+  doc.rect(marginX, y, pageW-2*marginX, 8, 'F');
+  doc.setTextColor(255,255,255); doc.setFont("helvetica","bold"); doc.setFontSize(9.5);
+  doc.text("Item", marginX+2, y+5.5);
+  doc.text("Categoria", marginX+80, y+5.5);
+  doc.text("Qtd", marginX+112, y+5.5);
+  doc.text("Valor locação/dia", marginX+128, y+5.5);
+  doc.text("Subtotal", pageW-marginX-2, y+5.5, {align:"right"});
+  y+=8;
+
+  doc.setFont("helvetica","normal"); doc.setTextColor(20,20,20); doc.setFontSize(9.5);
+  o.itens.forEach((it,idx)=>{
+    const subtotal = it.qtd*it.valorUnit;
+    if(idx%2===1){ doc.setFillColor(245,242,235); doc.rect(marginX, y, pageW-2*marginX, 7, 'F'); }
+    doc.text(String(it.modelo).slice(0,42), marginX+2, y+5);
+    doc.text(String(it.categoria), marginX+80, y+5);
+    doc.text(String(it.qtd), marginX+116, y+5);
+    doc.text(fmtMoney(it.valorUnit), marginX+128, y+5);
+    doc.text(fmtMoney(subtotal), pageW-marginX-2, y+5, {align:"right"});
+    y+=7;
+  });
+
+  y+=4;
+  doc.setDrawColor(220,220,220); doc.line(marginX, y, pageW-marginX, y); y+=8;
+
+  doc.setFont("helvetica","bold"); doc.setFontSize(12.5);
+  doc.text("Valor total do orçamento:", marginX, y);
+  doc.setTextColor(180,90,10);
+  doc.text(fmtMoney(orcamentoTotal(o)), pageW-marginX, y, {align:"right"});
+  y+=10;
+
+  if(o.obs){
+    doc.setFont("helvetica","bold"); doc.setFontSize(10); doc.setTextColor(60,60,60);
+    doc.text("Observações:", marginX, y); y+=6;
+    doc.setFont("helvetica","normal"); doc.setTextColor(20,20,20);
+    const linhasObs = doc.splitTextToSize(o.obs, pageW-2*marginX);
+    doc.text(linhasObs, marginX, y);
+    y += linhasObs.length*5 + 4;
+  }
+
+  doc.setFontSize(8.5); doc.setTextColor(140,140,140);
+  doc.text("Documento gerado automaticamente pela POC do sistema de locação — StageFlow.", marginX, 287);
+
+  doc.save(o.numero+"_orcamento.pdf");
+  toast("PDF do "+o.numero+" gerado.");
+}
+
+function limparFiltrosOrcamento(){
+  document.getElementById("orc-search-cliente").value = "";
+  document.getElementById("orc-filtro-data-de").value = "";
+  document.getElementById("orc-filtro-data-ate").value = "";
+  renderOrcamentos();
+}
+function renderOrcamentos(){
+  const termCliente = (document.getElementById("orc-search-cliente")?.value||"").toLowerCase().trim();
+  const dataDe = document.getElementById("orc-filtro-data-de")?.value || "";
+  const dataAte = document.getElementById("orc-filtro-data-ate")?.value || "";
+
+  let lista = db.orcamentos.filter(o=>{
+    const matchCliente = !termCliente || cliNome(o.clienteId).toLowerCase().includes(termCliente);
+    const matchDe = !dataDe || (o.dataEvento && o.dataEvento >= dataDe);
+    const matchAte = !dataAte || (o.dataEvento && o.dataEvento <= dataAte);
+    return matchCliente && matchDe && matchAte;
+  });
+
+  document.getElementById("orcamentos-table").innerHTML = lista.length ? `
+    <table><thead><tr><th>Nº</th><th>Cliente</th><th>Evento</th><th class="right">Total</th><th>Status</th><th></th></tr></thead><tbody>
+    ${lista.slice().reverse().map(o=>`
+      <tr class="hoverable">
+        <td class="mono">${o.numero}</td>
+        <td>${cliNome(o.clienteId)}</td>
+        <td class="mono">${fmtDate(o.dataEvento)}</td>
+        <td class="right mono">${fmtMoney(orcamentoTotal(o))}</td>
+        <td>${tagOrc(o.status)}</td>
+        <td class="right">
+          <button class="btn btn-sm" onclick="gerarPDFOrcamento(${o.id})" title="Gerar PDF do orçamento">📄 PDF</button>
+          ${o.status==="Rascunho" ? `<button class="btn btn-sm" onclick="editarOrcamento(${o.id})">Editar</button> <button class="btn btn-sm btn-primary" onclick="confirmarAprovacao(${o.id})">Aprovar</button>` : `<span class="muted" style="font-size:12px;">gerou pedido</span>`}
+        </td>
+      </tr>`).join("")}
+    </tbody></table>` : `<div class="empty">${db.orcamentos.length ? "Nenhum orçamento encontrado com os filtros aplicados." : "Nenhum orçamento criado ainda."}</div>`;
+}
+
+let orcItens = [];
+function prepararNovoOrcamento(){
+  document.getElementById("orc-modal-title").textContent = "Novo orçamento";
+  document.getElementById("orc-editing-id").value = "";
+  document.getElementById("orc-data").value = "";
+  document.getElementById("orc-obs").value = "";
+  document.getElementById("orc-catalog-search").value = "";
+  closeCatalogDropdown();
+  populateClienteSelect();
+  orcItens = [{categoria:"Som", modelo:"", qtd:1, valorUnit:0}];
+  renderOrcItens();
+}
+function editarOrcamento(id){
+  const o = db.orcamentos.find(x=>x.id===id);
+  if(!o || o.status!=="Rascunho"){ toast("Apenas orçamentos em Rascunho podem ser editados."); return; }
+  document.getElementById("orc-modal-title").textContent = "Editar orçamento "+o.numero;
+  document.getElementById("orc-editing-id").value = o.id;
+  document.getElementById("orc-catalog-search").value = "";
+  closeCatalogDropdown();
+  populateClienteSelect();
+  document.getElementById("orc-cliente").value = o.clienteId;
+  document.getElementById("orc-data").value = o.dataEvento;
+  document.getElementById("orc-obs").value = o.obs||"";
+  orcItens = JSON.parse(JSON.stringify(o.itens));
+  renderOrcItens();
+  openModal("modal-orcamento");
+}
+
+/* Combobox do catálogo de estoque (seta abre/fecha, fecha ao selecionar ou clicar fora) */
+function openCatalogDropdown(){
+  document.getElementById("orc-combo").classList.add("open");
+  renderCatalogoOrcamento();
+}
+function closeCatalogDropdown(){
+  const combo = document.getElementById("orc-combo");
+  if(combo){ combo.classList.remove("open"); }
+}
+function toggleCatalogDropdown(e){
+  if(e) e.stopPropagation();
+  const combo = document.getElementById("orc-combo");
+  if(combo.classList.contains("open")){ closeCatalogDropdown(); }
+  else { document.getElementById("orc-catalog-search").focus(); openCatalogDropdown(); }
+}
+function onCatalogSearchInput(){
+  openCatalogDropdown();
+}
+document.addEventListener("click", function(e){
+  const combo = document.getElementById("orc-combo");
+  if(combo && !combo.contains(e.target)){ closeCatalogDropdown(); }
+});
+
+function renderCatalogoOrcamento(){
+  const box = document.getElementById("orc-catalog");
+  if(!box) return;
+  const term = (document.getElementById("orc-catalog-search")?.value||"").toLowerCase();
+
+  // agrupa o estoque por modelo, contando disponibilidade real
+  const grupos = {};
+  db.equipamentos.forEach(e=>{
+    if(!grupos[e.modelo]) grupos[e.modelo] = {categoria:e.categoria, modelo:e.modelo, valorDia:e.valorDia, total:0, disponivel:0};
+    grupos[e.modelo].total++;
+    if(e.status==="Disponível") grupos[e.modelo].disponivel++;
+  });
+  let lista = Object.values(grupos).filter(g=>!term || g.modelo.toLowerCase().includes(term) || g.categoria.toLowerCase().includes(term));
+  lista.sort((a,b)=>a.categoria.localeCompare(b.categoria) || a.modelo.localeCompare(b.modelo));
+
+  box.innerHTML = lista.length ? lista.map(g=>`
+    <div class="catalog-row">
+      <div class="catalog-row-info">
+        <b>${g.modelo}</b>
+        <span class="catalog-row-meta">${g.categoria} · ${fmtMoney(g.valorDia)}/dia · ${g.disponivel}/${g.total} disponível(is)</span>
+      </div>
+      <button class="catalog-add-btn" ${g.disponivel===0?'disabled':''} onclick="addFromCatalog('${g.modelo.replace(/'/g,"\\'")}')">+ adicionar</button>
+    </div>`).join("") : `<div class="empty" style="padding:16px;">Nenhum item no estoque corresponde à busca.</div>`;
+}
+function addFromCatalog(modelo){
+  const grupo = db.equipamentos.find(e=>e.modelo===modelo);
+  if(!grupo) return;
+  const existente = orcItens.find(i=>i.modelo===modelo);
+  if(existente){ existente.qtd++; }
+  else {
+    // remove a primeira linha vazia (padrão) se ainda não foi preenchida
+    if(orcItens.length===1 && !orcItens[0].modelo.trim()){ orcItens = []; }
+    orcItens.push({categoria: grupo.categoria, modelo: grupo.modelo, qtd:1, valorUnit: grupo.valorDia});
+  }
+  renderOrcItens();
+  document.getElementById("orc-catalog-search").value = "";
+  closeCatalogDropdown();
+  toast(modelo+" adicionado ao orçamento.");
+}
+function addOrcItemLine(){ orcItens.push({categoria:"Som", modelo:"", qtd:1, valorUnit:0}); renderOrcItens(); }
+function removeOrcItemLine(idx){ orcItens.splice(idx,1); renderOrcItens(); }
+function updateOrcItem(idx, field, value){
+  orcItens[idx][field] = (field==="qtd"||field==="valorUnit") ? parseFloat(value)||0 : value;
+  updateOrcTotal();
+}
+function renderOrcItens(){
+  const cont = document.getElementById("orc-itens");
+  cont.innerHTML = orcItens.map((it,idx)=>`
+    <div class="item-line">
+      <input placeholder="Modelo do equipamento" value="${it.modelo}" oninput="updateOrcItem(${idx},'modelo',this.value)">
+      <input type="number" min="1" placeholder="Qtd" value="${it.qtd}" oninput="updateOrcItem(${idx},'qtd',this.value)">
+      <input type="number" placeholder="Valor unit." value="${it.valorUnit}" oninput="updateOrcItem(${idx},'valorUnit',this.value)">
+      <button class="remove-line" onclick="removeOrcItemLine(${idx})" title="remover">×</button>
+    </div>`).join("");
+  updateOrcTotal();
+}
+function updateOrcTotal(){
+  const total = orcItens.reduce((s,i)=>s+(i.qtd*i.valorUnit),0);
+  document.getElementById("orc-total").textContent = fmtMoney(total);
+}
+
+function salvarOrcamento(){
+  const clienteId = parseInt(document.getElementById("orc-cliente").value);
+  const dataEvento = document.getElementById("orc-data").value;
+  const obs = document.getElementById("orc-obs").value;
+  const editId = document.getElementById("orc-editing-id").value;
+  const itensValidos = orcItens.filter(i=>i.modelo.trim());
+  if(!clienteId){ toast("Selecione um cliente."); return; }
+  if(!dataEvento){ toast("Informe a data do evento."); return; }
+  if(!itensValidos.length){ toast("Adicione ao menos um item."); return; }
+
+  if(editId){
+    const o = db.orcamentos.find(x=>x.id===parseInt(editId));
+    o.clienteId=clienteId; o.dataEvento=dataEvento; o.obs=obs; o.itens=itensValidos;
+    toast("Orçamento "+o.numero+" atualizado.");
+  } else {
+    const numero = "ORC-"+(seq.orc++);
+    db.orcamentos.push({id: parseInt(numero.split("-")[1]), numero, clienteId, dataEvento, obs, status:"Rascunho", itens:itensValidos, criadoEm: new Date().toISOString().slice(0,10)});
+    toast(numero+" criado como rascunho.");
+  }
+  closeModal("modal-orcamento");
+  renderAll();
+}
+
+function confirmarAprovacao(id){
+  const o = db.orcamentos.find(x=>x.id===id);
+  if(!confirm(`Aprovar ${o.numero}? Isso vai gerar um Pedido, a Lista de Separação e a Conta a Receber. O orçamento não poderá mais ser editado.`)) return;
+  const ok = aprovarOrcamento(id);
+  if(ok){ toast(o.numero+" aprovado → Pedido gerado."); renderAll(); }
+}
+
+function aprovarOrcamento(orcId, opts={}){
+  const o = db.orcamentos.find(x=>x.id===orcId);
+  if(!o) return false;
+
+  // Tenta alocar unidades disponíveis por modelo (separação física)
+  const listaSeparacao = [];
+  let faltou = [];
+  o.itens.forEach(item=>{
+    const disponiveis = db.equipamentos.filter(e=>e.modelo===item.modelo && e.status==="Disponível");
+    const alocados = disponiveis.slice(0, item.qtd);
+    alocados.forEach(eq=>{ eq.status="Reservado"; listaSeparacao.push({equipId:eq.id, patrimonio:eq.patrimonio, modelo:eq.modelo, separado:false}); });
+    if(alocados.length < item.qtd){
+      faltou.push(`${item.modelo} (faltam ${item.qtd - alocados.length} un.)`);
+      // registra itens pendentes de alocação (sem unidade vinculada ainda)
+      for(let i=alocados.length;i<item.qtd;i++){ listaSeparacao.push({equipId:null, patrimonio:"—", modelo:item.modelo, separado:false, pendente:true}); }
+    }
+  });
+
+  o.status = "Aprovado";
+
+  const numero = "PED-"+(seq.ped++);
+  const valorTotal = orcamentoTotal(o);
+  const pedido = {
+    id: parseInt(numero.split("-")[1]), numero, orcamentoId:o.id, clienteId:o.clienteId,
+    dataEvento:o.dataEvento, itens:o.itens, listaSeparacao, status:"Separação", valorTotal
+  };
+  db.pedidos.push(pedido);
+
+  const crNumero = "CR-"+(seq.cr++);
+  const cr = {id: parseInt(crNumero.split("-")[1]), numero:crNumero, pedidoId:pedido.id, clienteId:o.clienteId, valor:valorTotal, vencimento:o.dataEvento, status:"Pendente", nfe:"Não emitida"};
+  db.contasReceber.push(cr);
+  pedido.contaReceberId = cr.id;
+
+  if(!opts.silent && faltou.length){ toast("Atenção: estoque insuficiente para: "+faltou.join(", ")); }
+  return true;
+}
+
+/* =========================================================
+   PEDIDOS + LISTA DE SEPARAÇÃO
+========================================================= */
+function gerarPDFSeparacao(pedidoId){
+  const p = db.pedidos.find(x=>x.id===pedidoId);
+  if(!p){ toast("Pedido não encontrado."); return; }
+  if(!window.jspdf){ toast("Biblioteca de PDF não carregou (sem conexão com a internet)."); return; }
+  const cliente = db.clientes.find(c=>c.id===p.clienteId) || {};
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ unit:"mm", format:"a4" });
+  const pageW = doc.internal.pageSize.getWidth();
+  const marginX = 16;
+  let y = 20;
+
+  doc.setFillColor(232,137,12);
+  doc.rect(0,0,pageW,10,'F');
+  doc.setFont("helvetica","bold"); doc.setFontSize(18); doc.setTextColor(30,25,15);
+  doc.text("StageFlow Locações", marginX, y); y+=6;
+  doc.setFont("helvetica","normal"); doc.setFontSize(10); doc.setTextColor(90,80,60);
+  doc.text("Lista de separação de materiais", marginX, y); y+=10;
+  doc.setDrawColor(220,220,220); doc.line(marginX, y, pageW-marginX, y); y+=8;
+
+  doc.setFont("helvetica","bold"); doc.setFontSize(14); doc.setTextColor(20,20,20);
+  doc.text("Pedido "+p.numero, marginX, y); y+=6;
+  doc.setFont("helvetica","normal"); doc.setFontSize(10); doc.setTextColor(80,80,80);
+  doc.text("Emitido em "+fmtDate(new Date().toISOString().slice(0,10)), marginX, y); y+=10;
+
+  const linhas = [
+    ["Cliente:", cliente.nome || "—"],
+    ["Local da montagem:", cliente.localEvento || "—"],
+    ["Data do evento:", fmtDate(p.dataEvento)]
+  ];
+  doc.setFontSize(10.5);
+  linhas.forEach(([label,val])=>{
+    doc.setFont("helvetica","bold"); doc.setTextColor(60,60,60);
+    doc.text(label, marginX, y);
+    doc.setFont("helvetica","normal"); doc.setTextColor(20,20,20);
+    doc.text(String(val), marginX+48, y);
+    y+=6;
+  });
+  y+=4;
+
+  doc.setFillColor(35,30,20);
+  doc.rect(marginX, y, pageW-2*marginX, 8, 'F');
+  doc.setTextColor(255,255,255); doc.setFont("helvetica","bold"); doc.setFontSize(9.5);
+  doc.text("Patrimônio", marginX+2, y+5.5);
+  doc.text("Modelo", marginX+42, y+5.5);
+  doc.text("Separado", pageW-marginX-2, y+5.5, {align:"right"});
+  y+=8;
+
+  doc.setFont("helvetica","normal"); doc.setTextColor(20,20,20); doc.setFontSize(9.5);
+  p.listaSeparacao.forEach((it,idx)=>{
+    if(idx%2===1){ doc.setFillColor(245,242,235); doc.rect(marginX, y, pageW-2*marginX, 7, 'F'); }
+    doc.text(String(it.patrimonio), marginX+2, y+5);
+    doc.text(String(it.modelo).slice(0,45) + (it.pendente ? "  (SEM ESTOQUE)" : ""), marginX+42, y+5);
+    // checkbox desenhado para marcação manual no papel
+    doc.rect(pageW-marginX-6, y+1.5, 4, 4);
+    y+=7;
+  });
+
+  y+=6;
+  doc.setFontSize(8.5); doc.setTextColor(140,140,140);
+  doc.text("Documento gerado automaticamente pela POC do sistema de locação — StageFlow.", marginX, 287);
+
+  doc.save(p.numero+"_lista_separacao.pdf");
+  toast("PDF da lista de separação do "+p.numero+" gerado.");
+}
+
+function tagPedido(status){
+  const map = {"Separação":"tag-warn","Em Locação":"tag-amber","Aguardando Conferência":"tag-info","Finalizado":"tag-ok"};
+  return `<span class="tag ${map[status]||'tag-neutral'}"><span class="dot"></span>${status}</span>`;
+}
+
+function limparFiltrosPedidos(){
+  document.getElementById("ped-search-cliente").value = "";
+  document.getElementById("ped-search-numero").value = "";
+  document.getElementById("ped-filtro-data-de").value = "";
+  document.getElementById("ped-filtro-data-ate").value = "";
+  renderPedidos();
+}
+function renderPedidos(){
+  const cont = document.getElementById("pedidos-list");
+  const cfg = roleCfg();
+  const titleEl = document.getElementById("pedidos-page-title");
+  const subEl = document.getElementById("pedidos-page-sub");
+  const isSeparador = currentRole === "separador";
+
+  if(titleEl){ titleEl.textContent = isSeparador ? "Separação de Materiais" : "Pedidos"; }
+  if(subEl){ subEl.textContent = isSeparador ? "Pedidos aprovados aguardando separação de itens no estoque" : "Gerados a partir de orçamentos aprovados"; }
+
+  let lista = db.pedidos;
+  const totalGeral = lista.length;
+  if(isSeparador){ lista = lista.filter(p=>p.status==="Separação"); }
+
+  const termCliente = (document.getElementById("ped-search-cliente")?.value||"").toLowerCase().trim();
+  const termNumero = (document.getElementById("ped-search-numero")?.value||"").toLowerCase().trim();
+  const dataDe = document.getElementById("ped-filtro-data-de")?.value || "";
+  const dataAte = document.getElementById("ped-filtro-data-ate")?.value || "";
+  const filtrosAtivos = termCliente || termNumero || dataDe || dataAte;
+
+  lista = lista.filter(p=>{
+    const matchCliente = !termCliente || cliNome(p.clienteId).toLowerCase().includes(termCliente);
+    const matchNumero = !termNumero || p.numero.toLowerCase().includes(termNumero);
+    const matchDe = !dataDe || (p.dataEvento && p.dataEvento >= dataDe);
+    const matchAte = !dataAte || (p.dataEvento && p.dataEvento <= dataAte);
+    return matchCliente && matchNumero && matchDe && matchAte;
+  });
+
+  if(!lista.length){
+    let msg;
+    if(totalGeral === 0){ msg = isSeparador ? "Nenhum pedido aguardando separação no momento." : "Nenhum pedido gerado ainda. Aprove um orçamento para criar o primeiro."; }
+    else if(filtrosAtivos){ msg = "Nenhum pedido encontrado com os filtros aplicados."; }
+    else { msg = isSeparador ? "Nenhum pedido aguardando separação no momento." : "Nenhum pedido gerado ainda. Aprove um orçamento para criar o primeiro."; }
+    cont.innerHTML = `<div class="panel"><div class="empty">${msg}</div></div>`;
+    return;
+  }
+
+  cont.innerHTML = lista.slice().reverse().map(p=>{
+    const separados = p.listaSeparacao.filter(i=>i.separado).length;
+    const total = p.listaSeparacao.length;
+    const pct = total? Math.round(separados/total*100) : 0;
+    const cr = db.contasReceber.find(c=>c.id===p.contaReceberId);
+    return `
+    <div class="panel">
+      <div class="panel-head">
+        <div class="panel-title mono">${p.numero} <span style="font-family:'IBM Plex Sans';font-weight:400;color:var(--paper-faint);font-size:13px;"> — ${cliNome(p.clienteId)}</span>
+        <small>Evento em ${fmtDate(p.dataEvento)}${cfg.seeValores ? ' · Total '+fmtMoney(p.valorTotal) : ''}</small></div>
+        ${tagPedido(p.status)}
+      </div>
+
+      ${p.status==="Separação" ? `
+        <div class="helptext" style="margin-bottom:8px;">Lista de separação de materiais — ${separados}/${total} conferidos</div>
+        <div class="progress-track" style="margin-bottom:14px;"><div class="progress-fill" style="width:${pct}%"></div></div>
+        <table><thead><tr><th>Patrimônio</th><th>Modelo</th><th class="center">Separado</th></tr></thead><tbody>
+        ${p.listaSeparacao.map((it,idx)=>`
+          <tr class="hoverable"><td class="mono">${it.patrimonio}</td><td>${it.modelo}${it.pendente?' <span class="tag tag-danger" style="margin-left:6px;"><span class="dot"></span>sem estoque</span>':''}</td>
+          <td class="center"><input type="checkbox" ${it.separado?'checked':''} ${it.pendente?'disabled':''} onchange="toggleSeparado(${p.id},${idx})"></td></tr>`).join("")}
+        </tbody></table>
+        <div style="text-align:right;margin-top:14px;display:flex;justify-content:flex-end;gap:8px;">
+          <button class="btn" onclick="gerarPDFSeparacao(${p.id})">📄 PDF lista de separação</button>
+          <button class="btn btn-primary" ${separados<total?'disabled':''} onclick="confirmarRetirada(${p.id})">Confirmar retirada / iniciar locação</button>
+        </div>
+      ` : ""}
+
+      ${p.status==="Em Locação" ? `
+        <div class="helptext" style="margin-bottom:10px;">Equipamentos com o cliente.${cfg.seeValores ? ' Financeiro: '+(cr? tagCR(cr.status):'') : ''}</div>
+        <div style="text-align:right;"><button class="btn btn-primary" onclick="registrarDevolucao(${p.id})">Registrar devolução</button></div>
+      ` : ""}
+
+      ${p.status==="Aguardando Conferência" ? `
+        <div class="helptext">Equipamentos devolvidos, aguardando conferência técnica antes de retornar ao estoque.</div>
+        <div style="text-align:right;margin-top:10px;"><button class="btn" onclick="goTo('devolucoes')">Ir para conferência →</button></div>
+      ` : ""}
+
+      ${p.status==="Finalizado" ? `<div class="helptext">Pedido concluído — equipamentos de volta ao estoque disponível.</div>` : ""}
+    </div>`;
+  }).join("");
+}
+
+function toggleSeparado(pedidoId, idx){
+  const p = db.pedidos.find(x=>x.id===pedidoId);
+  p.listaSeparacao[idx].separado = !p.listaSeparacao[idx].separado;
+  renderAll();
+}
+
+function confirmarRetirada(pedidoId, opts={}){
+  const p = db.pedidos.find(x=>x.id===pedidoId);
+  p.listaSeparacao.filter(i=>i.equipId).forEach(i=>{
+    const eq = db.equipamentos.find(e=>e.id===i.equipId);
+    if(eq){ eq.status="Alugado"; eq.vezesLocado = (eq.vezesLocado||0) + 1; }
+  });
+  p.status = "Em Locação";
+  if(!opts.silent){ toast(p.numero+": equipamentos retirados, locação iniciada."); renderAll(); }
+}
+
+function registrarDevolucao(pedidoId){
+  const p = db.pedidos.find(x=>x.id===pedidoId);
+  const itens = p.listaSeparacao.filter(i=>i.equipId).map(i=>({equipId:i.equipId, patrimonio:i.patrimonio, modelo:i.modelo, estado:"ok"}));
+  const numero = "CONF-"+(seq.conf++);
+  db.conferencias.push({id: parseInt(numero.split("-")[1]), numero, pedidoId:p.id, itens, status:"Pendente"});
+  itens.forEach(i=>{ const eq = db.equipamentos.find(e=>e.id===i.equipId); if(eq) eq.status="Em Conferência"; });
+  p.status = "Aguardando Conferência";
+  toast(p.numero+": devolução registrada → ordem de conferência "+numero+" criada.");
+  renderAll();
+  goTo('devolucoes');
+}
+
+/* =========================================================
+   DEVOLUÇÕES / CONFERÊNCIA
+========================================================= */
+function renderDevolucoes(){
+  const cont = document.getElementById("devolucoes-list");
+  if(!db.conferencias.length){ cont.innerHTML = `<div class="panel"><div class="empty">Nenhuma devolução registrada ainda.</div></div>`; return; }
+
+  cont.innerHTML = db.conferencias.slice().reverse().map(c=>{
+    const p = db.pedidos.find(x=>x.id===c.pedidoId);
+    return `
+    <div class="panel">
+      <div class="panel-head">
+        <div class="panel-title mono">${c.numero}<small>Referente ao pedido ${p?p.numero:'—'} — ${p?cliNome(p.clienteId):''}</small></div>
+        <span class="tag ${c.status==='Pendente'?'tag-warn':'tag-ok'}"><span class="dot"></span>${c.status}</span>
+      </div>
+      <table><thead><tr><th>Patrimônio</th><th>Modelo</th><th>Estado na devolução</th></tr></thead><tbody>
+      ${c.itens.map(it=>`<tr class="hoverable"><td class="mono">${it.patrimonio}</td><td>${it.modelo}</td><td>${estadoTag(it.estado)}</td></tr>`).join("")}
+      </tbody></table>
+      ${c.status==="Pendente" ? `<div style="text-align:right;margin-top:12px;"><button class="btn btn-primary" onclick="abrirConferencia(${c.id})">Realizar conferência</button></div>`
+        : `<div class="helptext">Conferência aprovada — itens OK retornaram ao estoque; danificados foram para manutenção.</div>`}
+    </div>`;
+  }).join("");
+}
+function estadoTag(estado){
+  const map = {ok:["tag-ok","OK"], danificado:["tag-danger","Danificado"], faltante:["tag-warn","Faltante"]};
+  const [cls,label] = map[estado]||["tag-neutral",estado];
+  return `<span class="tag ${cls}"><span class="dot"></span>${label}</span>`;
+}
+
+let confAbertaId = null;
+function abrirConferencia(confId){
+  confAbertaId = confId;
+  const c = db.conferencias.find(x=>x.id===confId);
+  document.getElementById("conf-itens").innerHTML = c.itens.map((it,idx)=>`
+    <div class="item-line" style="grid-template-columns:1.4fr 1.6fr 1fr;">
+      <div class="mono">${it.patrimonio}</div>
+      <div>${it.modelo}</div>
+      <select onchange="setConfEstado(${idx}, this.value)">
+        <option value="ok" ${it.estado==='ok'?'selected':''}>OK — volta ao estoque</option>
+        <option value="danificado" ${it.estado==='danificado'?'selected':''}>Danificado — manutenção</option>
+        <option value="faltante" ${it.estado==='faltante'?'selected':''}>Faltante — pendente</option>
+      </select>
+    </div>`).join("");
+  openModal("modal-conferencia");
+}
+function setConfEstado(idx, value){
+  const c = db.conferencias.find(x=>x.id===confAbertaId);
+  c.itens[idx].estado = value;
+}
+function aprovarConferencia(){
+  const c = db.conferencias.find(x=>x.id===confAbertaId);
+  c.itens.forEach(it=>{
+    const eq = db.equipamentos.find(e=>e.id===it.equipId);
+    if(!eq) return;
+    if(it.estado==="ok") eq.status="Disponível";
+    else if(it.estado==="danificado") eq.status="Manutenção";
+    else eq.status="Manutenção"; // faltante tratado como pendência -> manutenção/baixa manual
+  });
+  c.status = "Aprovada";
+  const p = db.pedidos.find(x=>x.id===c.pedidoId);
+  if(p) p.status = "Finalizado";
+  closeModal("modal-conferencia");
+  toast(c.numero+" aprovada. Itens OK voltaram ao estoque disponível.");
+  renderAll();
+}
+
+/* =========================================================
+   FINANCEIRO
+========================================================= */
+function financeiroTab(tab){
+  document.querySelectorAll(".subtab").forEach(t=>t.classList.remove("active"));
+  document.querySelectorAll(".subpanel").forEach(p=>p.classList.remove("active"));
+  document.getElementById("ftab-"+tab).classList.add("active");
+  document.getElementById("fpanel-"+tab).classList.add("active");
+}
+function tagCR(status){ return status==="Pendente" ? `<span class="tag tag-warn"><span class="dot"></span>Pendente</span>` : `<span class="tag tag-ok"><span class="dot"></span>Recebido</span>`; }
+function tagNFe(nfe){ return nfe==="Emitida" ? `<span class="tag tag-info"><span class="dot"></span>NF-e emitida</span>` : `<span class="tag tag-neutral"><span class="dot"></span>NF-e pendente</span>`; }
+
+function renderFinanceiro(){
+  document.getElementById("cr-table").innerHTML = db.contasReceber.length ? `
+    <table><thead><tr><th>Nº</th><th>Cliente</th><th>Vencimento</th><th class="right">Valor</th><th>Status</th><th>Fiscal</th><th></th></tr></thead><tbody>
+    ${db.contasReceber.slice().reverse().map(c=>`
+      <tr class="hoverable">
+        <td class="mono">${c.numero}</td><td>${cliNome(c.clienteId)}</td><td class="mono">${fmtDate(c.vencimento)}</td>
+        <td class="right mono">${fmtMoney(c.valor)}</td><td>${tagCR(c.status)}</td><td>${tagNFe(c.nfe)}</td>
+        <td class="right">
+          ${c.nfe==="Não emitida" ? `<button class="btn btn-sm" onclick="emitirNFe(${c.id})">Emitir NF-e</button>` : ""}
+          ${c.status==="Pendente" ? `<button class="btn btn-sm btn-primary" onclick="baixarCR(${c.id})">Marcar recebido</button>` : ""}
+        </td>
+      </tr>`).join("")}
+    </tbody></table>` : `<div class="empty">Nenhuma conta a receber.</div>`;
+
+  document.getElementById("cp-table").innerHTML = db.contasPagar.length ? `
+    <table><thead><tr><th>Nº</th><th>Fornecedor</th><th class="right">Valor</th><th>Status</th><th></th></tr></thead><tbody>
+    ${db.contasPagar.slice().reverse().map(c=>`
+      <tr class="hoverable"><td class="mono">${c.numero}</td><td>${c.fornecedor}</td><td class="right mono">${fmtMoney(c.valor)}</td><td>${tagCR(c.status)}</td>
+      <td class="right">${c.status==="Pendente"?`<button class="btn btn-sm btn-primary" onclick="baixarCP(${c.id})">Marcar pago</button>`:""}</td></tr>`).join("")}
+    </tbody></table>` : `<div class="empty">Nenhuma conta a pagar.</div>`;
+}
+function emitirNFe(id){ const c = db.contasReceber.find(x=>x.id===id); c.nfe="Emitida"; toast("NF-e de serviço/locação emitida para "+c.numero+" (simulado)."); renderAll(); }
+function baixarCR(id){ const c = db.contasReceber.find(x=>x.id===id); c.status="Recebido"; toast(c.numero+" marcada como recebida."); renderAll(); }
+function baixarCP(id){ const c = db.contasPagar.find(x=>x.id===id); c.status="Pago"; toast(c.numero+" marcada como paga."); renderAll(); }
+
+/* =========================================================
+   COMPRAS
+========================================================= */
+function renderCompras(){
+  document.getElementById("compras-table").innerHTML = db.compras.length ? `
+    <table><thead><tr><th>Nº</th><th>Fornecedor</th><th>Item</th><th class="right">Qtd</th><th class="right">Valor total</th><th>Status</th><th></th></tr></thead><tbody>
+    ${db.compras.slice().reverse().map(c=>`
+      <tr class="hoverable">
+        <td class="mono">${c.numero}</td><td>${c.fornecedor}</td><td>${c.modelo}</td>
+        <td class="right">${c.qtd}</td><td class="right mono">${fmtMoney(c.qtd*c.valorUnit)}</td>
+        <td>${c.status==='Pendente'? '<span class="tag tag-warn"><span class="dot"></span>Aguardando recebimento</span>' : '<span class="tag tag-ok"><span class="dot"></span>Recebida</span>'}</td>
+        <td class="right">${c.status==="Pendente"?`<button class="btn btn-sm btn-primary" onclick="receberCompra(${c.id})">Receber no estoque</button>`:""}</td>
+      </tr>`).join("")}
+    </tbody></table>` : `<div class="empty">Nenhum pedido de compra registrado.</div>`;
+}
+function salvarCompra(){
+  const fornecedorId = parseInt(document.getElementById("compra-fornecedor").value);
+  const fornecedorObj = db.fornecedores.find(f=>f.id===fornecedorId);
+  const categoria = document.getElementById("compra-cat").value;
+  const modelo = document.getElementById("compra-modelo").value.trim();
+  const qtd = parseInt(document.getElementById("compra-qtd").value)||1;
+  const valorUnit = parseFloat(document.getElementById("compra-valor").value)||0;
+  if(!fornecedorObj){ toast("Selecione um fornecedor cadastrado."); return; }
+  if(!modelo){ toast("Informe o modelo do item."); return; }
+  const numero = "COMPRA-"+(seq.compra++);
+  const compra = {id: parseInt(numero.split("-")[1]), numero, fornecedor: fornecedorObj.nome, fornecedorId, categoria, modelo, qtd, valorUnit, status:"Pendente"};
+  db.compras.push(compra);
+
+  const cpNumero = "CP-"+(seq.cp++);
+  db.contasPagar.push({id: parseInt(cpNumero.split("-")[1]), numero:cpNumero, compraId:compra.id, fornecedor:fornecedorObj.nome, valor:qtd*valorUnit, status:"Pendente"});
+
+  ["compra-modelo","compra-qtd","compra-valor"].forEach(id=>document.getElementById(id).value = id==="compra-qtd"?1:"");
+  closeModal("modal-compra");
+  toast(numero+" registrado. Conta a pagar gerada.");
+  renderAll();
+}
+function receberCompra(compraId){
+  const c = db.compras.find(x=>x.id===compraId);
+  for(let i=1;i<=c.qtd;i++){
+    db.equipamentos.push({id:seq.equip++, patrimonio:c.categoria.substring(0,3).toUpperCase()+"-"+String(seq.equip).slice(-3), categoria:c.categoria, modelo:c.modelo, status:"Disponível", valorCusto:c.valorUnit, valorDia: Math.round(c.valorUnit*0.08)||100, vezesLocado:0});
+  }
+  c.status = "Recebida";
+  toast(c.qtd+" unidade(s) de "+c.modelo+" adicionadas ao estoque disponível.");
+  renderAll();
+}
+
+/* =========================================================
+   RENDER GERAL + CLOCK
+========================================================= */
+function renderAll(){
+  renderDashboard();
+  renderEstoque();
+  renderClientes();
+  renderFornecedores();
+  renderOrcamentos();
+  renderPedidos();
+  renderDevolucoes();
+  renderFinanceiro();
+  renderCompras();
+}
+function tickClock(){
+  document.getElementById("clock").textContent = new Date().toLocaleString('pt-BR', {dateStyle:'medium', timeStyle:'short'});
+}
+setInterval(tickClock, 1000);
+
+seedData();
+renderAll();
+tickClock();
+</script>
+</body>
+</html>

@@ -1,0 +1,32 @@
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+Icon?
+._*
+
+# Editores
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Node (para quando a Fase 2 começar)
+node_modules/
+dist/
+build/
+.next/
+*.log
+npm-debug.log*
+yarn-error.log*
+
+# Variáveis de ambiente — nunca versionar
+.env
+.env.*
+!.env.example
+
+# Temporários
+*.tmp
+*.bak
+~$*
