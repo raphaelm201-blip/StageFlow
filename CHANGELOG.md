@@ -20,13 +20,14 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 - `web/src/app/(app)/`: shell autenticado (sidebar + navegação) e dashboard com contagens reais
 - Módulo **Estoque**: listagem com busca e filtro por status, criação de modelo de equipamento, criação de unidade (com geração automática de patrimônio — RN-02), edição de patrimônio/valores/status
 - Módulo **Clientes**: listagem com busca, cadastro
+- Módulo **Orçamentos**: listagem com busca, criação e edição com múltiplos itens (só em rascunho), cancelamento, e aprovação — RN-11 a RN-14 implementadas como função de banco (`aprovar_orcamento`, `supabase/migrations/0002_aprovar_orcamento.sql`), atômica: gera o pedido com valor congelado, aloca unidades disponíveis por modelo (linha pendente para o que faltar, sem bloquear — RN-13), e cria a conta a receber
 - `web/src/lib/auth.ts`: `requireProfile`/`requireAdmin`, checagem de perfil no lado do servidor (além do RLS)
 - `web/src/lib/use-server-action.ts`: hook para chamar Server Actions a partir de formulários em modal sem cair no padrão "state + useEffect" que o `react-hooks/set-state-in-effect` rejeita
 
 ### Ainda não incluído
 
-- Fornecedores, Orçamentos, Pedidos, Devoluções, Financeiro, Compras
-- Funções de banco para as operações compostas (aprovar orçamento, confirmar retirada, registrar devolução, aprovar conferência, receber compra — RN-11 a RN-28)
+- Fornecedores, Pedidos (tela de separação), Devoluções, Financeiro, Compras
+- Funções de banco para as demais operações compostas (confirmar retirada, registrar devolução, aprovar conferência, receber compra — RN-15 a RN-28)
 - Geração de PDF na versão real
 
 ## [0.1.0] — POC inicial
