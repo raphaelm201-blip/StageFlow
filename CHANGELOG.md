@@ -2,6 +2,27 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [Unreleased] — início da reescrita real
+
+### Decisão
+
+- Escopo revisado de "SaaS multi-empresa" para "uso interno de uma locadora só" — ver seção "Decisão de escopo" no `README.md`. Schema relacional feito **sem** `empresa_id`.
+
+### Incluído
+
+- `web/`: projeto Next.js (App Router, TypeScript, Tailwind v4, shadcn/ui) com a paleta âmbar/papel da POC portada para `globals.css`
+- `web/src/lib/supabase/`: clients Supabase para browser e server (padrão `@supabase/ssr`, `getAll`/`setAll` de cookies)
+- `web/src/proxy.ts`: renovação de sessão e proteção de rotas (Next.js 16 renomeou `middleware.ts` para `proxy.ts`)
+- Login real com Supabase Auth (`web/src/app/login/`) e página inicial mínima confirmando login + leitura de `profiles` com RLS ativo
+- `supabase/migrations/0001_init.sql`: schema completo (catálogo, comercial, operação, financeiro, auditoria) com Row Level Security espelhando `docs/perfis-de-acesso.md`
+- `supabase/seed.sql`: mesmo catálogo de demonstração da POC (12 modelos, 3 clientes, 3 fornecedores), adaptado ao schema relacional
+
+### Ainda não incluído
+
+- Telas dos 9 módulos (Estoque, Clientes, Fornecedores, Orçamentos, Pedidos, Devoluções, Financeiro, Compras, Dashboard)
+- Funções de banco para as operações compostas (aprovar orçamento, confirmar retirada, registrar devolução, aprovar conferência, receber compra — RN-11 a RN-28)
+- Geração de PDF na versão real
+
 ## [0.1.0] — POC inicial
 
 Primeira versão versionada. Corresponde ao arquivo `poc_sistema_locacao.html` gerado em sessão local do Claude, preservado sem alteração em `poc/index.html`.
