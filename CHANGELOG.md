@@ -17,9 +17,15 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 - `supabase/migrations/0001_init.sql`: schema completo (catálogo, comercial, operação, financeiro, auditoria) com Row Level Security espelhando `docs/perfis-de-acesso.md`
 - `supabase/seed.sql`: mesmo catálogo de demonstração da POC (12 modelos, 3 clientes, 3 fornecedores), adaptado ao schema relacional
 
+- `web/src/app/(app)/`: shell autenticado (sidebar + navegação) e dashboard com contagens reais
+- Módulo **Estoque**: listagem com busca e filtro por status, criação de modelo de equipamento, criação de unidade (com geração automática de patrimônio — RN-02), edição de patrimônio/valores/status
+- Módulo **Clientes**: listagem com busca, cadastro
+- `web/src/lib/auth.ts`: `requireProfile`/`requireAdmin`, checagem de perfil no lado do servidor (além do RLS)
+- `web/src/lib/use-server-action.ts`: hook para chamar Server Actions a partir de formulários em modal sem cair no padrão "state + useEffect" que o `react-hooks/set-state-in-effect` rejeita
+
 ### Ainda não incluído
 
-- Telas dos 9 módulos (Estoque, Clientes, Fornecedores, Orçamentos, Pedidos, Devoluções, Financeiro, Compras, Dashboard)
+- Fornecedores, Orçamentos, Pedidos, Devoluções, Financeiro, Compras
 - Funções de banco para as operações compostas (aprovar orçamento, confirmar retirada, registrar devolução, aprovar conferência, receber compra — RN-11 a RN-28)
 - Geração de PDF na versão real
 

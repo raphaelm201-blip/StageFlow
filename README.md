@@ -146,14 +146,14 @@ stageflow/
 6. Crie seu primeiro usuário em *Authentication → Users → Add user* no painel do Supabase. Por padrão ele entra como perfil `separador` (trigger `handle_new_user`); para virar `admin`, rode no SQL Editor: `update profiles set perfil = 'admin' where id = '<uuid do usuário>';`
 7. Acesse `http://localhost:3000` — deve pedir login e, depois de autenticado, mostrar seu e-mail e perfil lidos direto do banco.
 
-**O que já funciona em `web/`:** login real (Supabase Auth), sessão protegida por `proxy.ts`, leitura de perfil com RLS ativo.
-**O que ainda não existe:** as telas de Estoque, Clientes, Orçamentos, Pedidos etc. — é a próxima etapa, módulo por módulo, usando `docs/regras-de-negocio.md` como especificação e a POC em `poc/index.html` como referência visual.
+**O que já funciona em `web/`:** login real (Supabase Auth), sessão protegida por `proxy.ts`, dashboard com contagens reais, e os módulos **Estoque** (categorias, modelos, unidades com patrimônio, edição de status) e **Clientes** (cadastro), os dois restritos ao perfil Administrador tanto na UI quanto no RLS.
+**O que ainda não existe:** Fornecedores, Orçamentos, Pedidos, Devoluções, Financeiro, Compras — é a próxima etapa, módulo por módulo, usando `docs/regras-de-negocio.md` como especificação e a POC em `poc/index.html` como referência visual.
 
 ---
 
 ## Próximo passo recomendado
 
-Com o schema e a autenticação no lugar, o trabalho que falta é construir os 9 módulos da POC como telas reais (Server Components/Actions lendo e escrevendo no Supabase), mais as funções de banco para as operações compostas — aprovar orçamento, confirmar retirada, registrar devolução, aprovar conferência, receber compra — que hoje só existem como JavaScript client-side na POC (ver `docs/regras-de-negocio.md`, RN-11 a RN-28). Recomendo ir módulo por módulo, começando por Estoque + Clientes (cadastros simples, sem regra de negócio composta) antes de Orçamentos/Pedidos (onde mora a complexidade).
+Estoque e Clientes (cadastros simples, sem regra de negócio composta) já estão de pé. O que falta: Fornecedores (mesmo padrão de Clientes) e, principalmente, Orçamentos + aprovação — onde mora a complexidade real (RN-11 a RN-14: alocar estoque, gerar pedido, gerar conta a receber, numa única operação atômica). Essa é a hora de decidir se essas operações compostas viram funções de banco (Postgres, `security definer`) ou Server Actions do Next.js orquestrando múltiplas escritas — o schema em `supabase/migrations/0001_init.sql` já suporta os dois caminhos.
 
 ---
 
